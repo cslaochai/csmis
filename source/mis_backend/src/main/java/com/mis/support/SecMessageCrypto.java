@@ -6,7 +6,15 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mis.config.CryptoProperties;
 import lombok.extern.slf4j.Slf4j;
+import org.bouncycastle.asn1.gm.GMNamedCurves;
+import org.bouncycastle.asn1.x9.X9ECParameters;
+import org.bouncycastle.crypto.engines.SM2Engine;
+import org.bouncycastle.crypto.params.ECDomainParameters;
+import org.bouncycastle.crypto.params.ECPrivateKeyParameters;
+import org.bouncycastle.crypto.params.ECPublicKeyParameters;
+import org.bouncycastle.crypto.params.ParametersWithRandom;
 import org.bouncycastle.jce.provider.BouncyCastleProvider;
+import org.bouncycastle.math.ec.ECPoint;
 import org.springframework.core.io.Resource;
 
 import javax.crypto.Cipher;
@@ -16,11 +24,13 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.PublicKey;
+import java.security.SecureRandom;
 import java.security.Security;
 import java.security.Signature;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
-import java.security.spec.PKCS8EncodedKeySpec;
+import java.security.interfaces.ECPrivateKey;
+import java.security.interfaces.ECPublicKey;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
@@ -29,16 +39,25 @@ import java.util.List;
 /**
  * 医保报文安全信封（CSSSL-SEC-V1）：SM4 加密业务报文 + SM2(SM3withSM2) 签名 + 发送方证书链随报文携带。
  *
- * <p>信封结构：{@code {version, encData, sign, certSerial, timeStamp, certPem}}，canonical 待签串
- * {@code encData|timeStamp|certSerial}（与 csssl TSA 令牌规范化风格一致）。
+ * <p>canonical 待签串 {@code encData|timeStamp|certSerial}；启用数字信封时为
+ * {@code keyEnc|encData|timeStamp|certSerial}（keyEnc 参与签名，防止中途换掉会话密钥）。
+ * 验签流程：时间窗防重放 → 序列号与信封一致 → 叶子由 SUB_CA 签发、SUB_CA 由 csssl 根签发 →
+ * 有效期 → 验签 → 解密。</p>
  *
- * <p>验签侧流程：时间窗防重放 → 证书序列号与信封一致 → 叶子由 SUB_CA 签发、SUB_CA 由 csssl 根签发
- * （本地信任链，离线可验）→ 有效期 → SM3withSM2 验签 → SM4 解密还原业务报文。
+ * <p><b>加密方式两档并存</b>：配置了前置机公钥（{@code jinb.crypto.peer-public-key}）时，
+ * 回执走 SM2 数字信封——一次一密的 SM4 会话密钥用前置机公钥加密后随报文携带；
+ * 未配置则用预共享 {@code sm4-key}。收报文时按信封有没有 {@code keyEnc} 自动选路，
+ * 旧信封（预共享密钥）继续可解。</p>
  */
 @Slf4j
 public class SecMessageCrypto {
 
     public static final String VERSION = "CSSSL-SEC-V1";
+
+    /** 数字信封用的 SM4 会话密钥长度（16 字节 = 128 位） */
+    private static final int SESSION_KEY_BYTES = 16;
+    /** SM2 密文格式：与 Hutool / 常见国密实现一致 */
+    private static final SM2Engine.Mode SM2_MODE = SM2Engine.Mode.C1C3C2;
 
     private final CryptoProperties props;
     private final PrivateKey localPrivateKey;
@@ -46,8 +65,12 @@ public class SecMessageCrypto {
     private final List<X509Certificate> localChain;
     private final X509Certificate trustRoot;
     private final X509Certificate trustSubCa;
+    /** 预共享密钥（数字信封模式下只作旧信封解密兜底） */
     private final byte[] sm4Key;
+    /** 前置机 SM2 公钥；非空 = 回执方向改用数字信封 */
+    private final PublicKey peerPublicKey;
     private final ObjectMapper objectMapper = new ObjectMapper();
+    private final SecureRandom random = new SecureRandom();
 
     static {
         if (Security.getProvider("BC") == null) {
@@ -57,7 +80,9 @@ public class SecMessageCrypto {
 
     public SecMessageCrypto(CryptoProperties props) {
         this.props = props;
-        this.sm4Key = HexUtil.decodeHex(props.getSm4Key());
+        String key = props.getSm4Key();
+        this.sm4Key = (key == null || key.isBlank()) ? null : HexUtil.decodeHex(key);
+        this.peerPublicKey = props.getPeerPublicKey() == null ? null : readPublicKey(props.getPeerPublicKey());
         this.localPrivateKey = readPrivateKey(props.getPrivateKey());
         this.localChain = readCertChain(props.getCertChain());
         this.localCertSerial = localChain.get(0).getSerialNumber().toString(16);
@@ -67,12 +92,25 @@ public class SecMessageCrypto {
 
     /** 业务报文 → 安全信封 JSON */
     public String buildEnvelope(String businessJson) {
-        String encData = sm4Encrypt(businessJson);
-        String timeStamp = Instant.now().toString();
-        String canonical = canonical(encData, timeStamp, localCertSerial);
-        String signHex = HexUtil.encodeHexStr(sm2Sign(canonical));
         ObjectNode node = objectMapper.createObjectNode();
         node.put("version", VERSION);
+
+        byte[] sessionKey = sm4Key;
+        String keyEnc = null;
+        if (peerPublicKey != null) {
+            // 数字信封：一次一密，密钥只以 SM2 密文形式随报文走
+            sessionKey = newSessionKey();
+            keyEnc = sm2EncryptSessionKey(sessionKey);
+            node.put("keyEnc", keyEnc);
+            node.put("keyAlg", "SM2");
+        } else if (sessionKey == null) {
+            throw new IllegalStateException("既未配置前置机 SM2 公钥，也未配置预共享 SM4 密钥，无法构造安全信封");
+        }
+
+        String encData = sm4Encrypt(businessJson, sessionKey);
+        String timeStamp = Instant.now().toString();
+        String canonical = canonical(encData, timeStamp, localCertSerial, keyEnc);
+        String signHex = HexUtil.encodeHexStr(sm2Sign(canonical));
         node.put("encData", encData);
         node.put("sign", signHex);
         node.put("certSerial", localCertSerial);
@@ -116,13 +154,22 @@ public class SecMessageCrypto {
             trustRoot.checkValidity();
             leaf.verify(trustSubCa.getPublicKey());
             trustSubCa.verify(trustRoot.getPublicKey());
-            // 3. 验签
-            String canonical = canonical(encData, timeStamp, certSerial);
+            // 3. 验签（keyEnc 一并参与，防止会话密钥被替换）
+            String keyEnc = env.path("keyEnc").asText(null);
+            String canonical = canonical(encData, timeStamp, certSerial, keyEnc);
             if (!sm2Verify(leaf.getPublicKey(), canonical, HexUtil.decodeHex(signHex))) {
                 throw new IllegalStateException("SM2 验签失败：报文被篡改或签名值不符");
             }
-            // 4. 解密还原业务报文
-            return sm4Decrypt(encData);
+            // 4. 解密还原业务报文：验签通过后才动私钥
+            byte[] sessionKey;
+            if (keyEnc != null && !keyEnc.isBlank()) {
+                sessionKey = sm2DecryptSessionKey(keyEnc);
+            } else if (sm4Key != null) {
+                sessionKey = sm4Key;
+            } else {
+                throw new IllegalStateException("信封未携带 keyEnc，本端又未配置预共享 SM4 密钥，无法解密");
+            }
+            return sm4Decrypt(encData, sessionKey);
         } catch (IllegalStateException e) {
             throw e;
         } catch (Exception e) {
@@ -130,28 +177,84 @@ public class SecMessageCrypto {
         }
     }
 
-    private String canonical(String encData, String timeStamp, String certSerial) {
-        return encData + "|" + timeStamp + "|" + certSerial;
+    /**
+     * 待签串：启用数字信封时把 keyEnc 一起签进去，防止攻击者替换会话密钥密文。
+     * 旧信封（无 keyEnc）保持原格式，存量报文继续可验。
+     */
+    private String canonical(String encData, String timeStamp, String certSerial, String keyEnc) {
+        String prefix = (keyEnc == null || keyEnc.isBlank()) ? "" : keyEnc + "|";
+        return prefix + encData + "|" + timeStamp + "|" + certSerial;
     }
 
-    private String sm4Encrypt(String plain) {
+    private byte[] newSessionKey() {
+        byte[] key = new byte[SESSION_KEY_BYTES];
+        random.nextBytes(key);
+        return key;
+    }
+
+    private String sm4Encrypt(String plain, byte[] key) {
         try {
             Cipher cipher = Cipher.getInstance("SM4/ECB/PKCS5Padding", "BC");
-            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(sm4Key, "SM4"));
+            cipher.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(key, "SM4"));
             return Base64.getEncoder().encodeToString(cipher.doFinal(plain.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) {
             throw new IllegalStateException("SM4 加密失败：" + e.getMessage(), e);
         }
     }
 
-    private String sm4Decrypt(String b64) {
+    private String sm4Decrypt(String b64, byte[] key) {
         try {
             Cipher cipher = Cipher.getInstance("SM4/ECB/PKCS5Padding", "BC");
-            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(sm4Key, "SM4"));
+            cipher.init(Cipher.DECRYPT_MODE, new SecretKeySpec(key, "SM4"));
             return new String(cipher.doFinal(Base64.getDecoder().decode(b64)), StandardCharsets.UTF_8);
         } catch (Exception e) {
             throw new IllegalStateException("SM4 解密失败（会话密钥不一致或密文被破坏）", e);
         }
+    }
+
+    /** 用前置机公钥加密会话密钥（SM2 C1C3C2），结果 Base64 */
+    private String sm2EncryptSessionKey(byte[] sessionKey) {
+        try {
+            SM2Engine engine = new SM2Engine(SM2_MODE);
+            engine.init(true, new ParametersWithRandom(gmPublicKeyParameters(peerPublicKey), random));
+            byte[] out = engine.processBlock(sessionKey, 0, sessionKey.length);
+            return Base64.getEncoder().encodeToString(out);
+        } catch (Exception e) {
+            throw new IllegalStateException("SM2 加密会话密钥失败：" + e.getMessage(), e);
+        }
+    }
+
+    /** 用本端私钥解会话密钥 */
+    private byte[] sm2DecryptSessionKey(String keyEncB64) {
+        try {
+            SM2Engine engine = new SM2Engine(SM2_MODE);
+            engine.init(false, gmPrivateKeyParameters(localPrivateKey));
+            byte[] in = Base64.getDecoder().decode(keyEncB64);
+            return engine.processBlock(in, 0, in.length);
+        } catch (Exception e) {
+            throw new IllegalStateException("SM2 解会话密钥失败：信封不是给本端私钥的（" + e.getMessage() + "）", e);
+        }
+    }
+
+    /**
+     * 证书里的公钥是 SPKI，曲线 OID 1.2.840.10045.3.1.7 会被默认解析成 NIST P-256；
+     * 必须取点坐标后按国密曲线 sm2p256v1 重建参数，否则加解密会用到错误的曲线。
+     */
+    private ECPublicKeyParameters gmPublicKeyParameters(PublicKey publicKey) {
+        ECPublicKey ecPub = (ECPublicKey) publicKey;
+        X9ECParameters params = GMNamedCurves.getByName("sm2p256v1");
+        ECPoint q = params.getCurve().createPoint(ecPub.getW().getAffineX(), ecPub.getW().getAffineY());
+        ECDomainParameters domain = new ECDomainParameters(
+                params.getCurve(), params.getG(), params.getN(), params.getH());
+        return new ECPublicKeyParameters(q, domain);
+    }
+
+    private ECPrivateKeyParameters gmPrivateKeyParameters(PrivateKey privateKey) {
+        ECPrivateKey ecPriv = (ECPrivateKey) privateKey;
+        X9ECParameters params = GMNamedCurves.getByName("sm2p256v1");
+        ECDomainParameters domain = new ECDomainParameters(
+                params.getCurve(), params.getG(), params.getN(), params.getH());
+        return new ECPrivateKeyParameters(ecPriv.getS(), domain);
     }
 
     private byte[] sm2Sign(String content) {
@@ -203,6 +306,27 @@ public class SecMessageCrypto {
             return PemUtil.readPrivateKey(pem);
         } catch (Exception e) {
             throw new IllegalStateException("SM2 私钥加载失败：" + resource.getDescription(), e);
+        }
+    }
+
+    /** 读前置机 SM2 公钥：先按 PEM 证书解（取证书里的公钥），失败再按 SPKI 公钥解 */
+    private PublicKey readPublicKey(Resource resource) {
+        try (InputStream in = resource.getInputStream()) {
+            byte[] bytes = in.readAllBytes();
+            String pem = new String(bytes, StandardCharsets.UTF_8);
+            if (pem.contains("BEGIN CERTIFICATE")) {
+                CertificateFactory cf = CertificateFactory.getInstance("X.509", "BC");
+                X509Certificate cert = (X509Certificate) cf.generateCertificate(
+                        new java.io.ByteArrayInputStream(bytes));
+                return cert.getPublicKey();
+            }
+            String base64 = pem.replaceAll("-----BEGIN [^-]+-----", "")
+                    .replaceAll("-----END [^-]+-----", "")
+                    .replaceAll("\\s", "");
+            byte[] spki = Base64.getDecoder().decode(base64);
+            return KeyFactory.getInstance("EC", "BC").generatePublic(new java.security.spec.X509EncodedKeySpec(spki));
+        } catch (Exception e) {
+            throw new IllegalStateException("前置机 SM2 公钥加载失败：" + resource.getDescription(), e);
         }
     }
 

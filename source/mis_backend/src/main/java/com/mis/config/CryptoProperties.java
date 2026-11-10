@@ -23,6 +23,14 @@ public class CryptoProperties {
     /** 本端→对端 SM4 会话密钥（32 位十六进制，与前置机 mss 方向一致；生产按会话协商） */
     private String sm4Key = "";
 
+    /**
+     * 前置机 SM2 公钥 PEM（局端 → 前置 回执方向的数字信封用）。
+     *
+     * <p>配置后回执不再用预共享密钥：每次回包随机生成 SM4 会话密钥，用这把前置机公钥 SM2 加密
+     * 后随信封携带（{@code keyEnc}），前置机用自己的私钥解。留空则退回 {@link #sm4Key}。</p>
+     */
+    private Resource peerPublicKey;
+
     /** 本端 SM2 签名私钥 PEM（classpath 资源路径） */
     private Resource privateKey;
 
