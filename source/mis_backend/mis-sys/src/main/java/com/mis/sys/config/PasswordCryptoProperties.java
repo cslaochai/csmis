@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class PasswordCryptoProperties {
 
     /**
-     * 16 进制 SM2 私钥（64 个 hex 字符）。留空则启动时临时生成一对。
+     * 16 进制 SM2 私钥（64 个 hex 字符）。必填：留空则启动失败，不再临时生成密钥对。
      */
     private String privateKey = "";
 
