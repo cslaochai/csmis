@@ -6,14 +6,18 @@ import com.mis.common.base.PageVO;
 import com.mis.dto.BillQueryDTO;
 import com.mis.dto.BizPageParam;
 import com.mis.engine.SettleEngine;
+import com.mis.config.MisProperties;
 import com.mis.entity.MisBill;
 import com.mis.entity.MisFeeAudit;
 import com.mis.entity.MisFeeItem;
 import com.mis.entity.MisPendingSettle;
+import com.mis.entity.MisSettlement;
+import com.mis.entity.MisSettleList;
 import com.mis.mapper.MisBillMapper;
 import com.mis.mapper.MisFeeAuditMapper;
 import com.mis.mapper.MisFeeItemMapper;
 import com.mis.mapper.MisPendingSettleMapper;
+import com.mis.mapper.MisSettlementMapper;
 import com.mis.service.PrecheckService;
 import com.mis.service.SettleService;
 import com.mis.service.StockService;
@@ -28,6 +32,7 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -43,10 +48,12 @@ public class SettleServiceImpl implements SettleService {
     private final MisBillMapper billMapper;
     private final MisFeeItemMapper feeItemMapper;
     private final MisFeeAuditMapper auditMapper;
+    private final MisSettlementMapper settlementMapper;
     private final SettleEngine settleEngine;
     private final PrecheckService precheckService;
     private final StockService stockService;
     private final SettleListService settleListService;
+    private final MisProperties properties;
 
     @Override
     public PageVO<PendingSettleVO> pendingPage(int bizType, BizPageParam query) {
@@ -163,8 +170,12 @@ public class SettleServiceImpl implements SettleService {
         // 进销存联动：结算成功后按药品/耗材类明细出库
         stockService.issueForBill(bill, itemsOf(2, bill.getId()));
 
-        // 结算清单主表：生成报送用清单（幂等）
-        settleListService.generate(bill, itemsOf(2, bill.getId()));
+        // 结算清单主表：生成报送用清单（幂等）；清单号同时是平台侧受理流水
+        String listNo = settleListService.generate(bill, itemsOf(2, bill.getId()));
+        if (listNo != null) {
+            // 清单上传即平台受理：落平台台账（对方账），月度申报/对账/日拨付统一以这本账为准
+            publishLedger(bill, listNo);
+        }
 
         p.setStatus(2);
         pendingMapper.updateById(p);
@@ -225,9 +236,56 @@ public class SettleServiceImpl implements SettleService {
         }
         // 进销存联动：退费红冲回补库存
         stockService.rollbackForBill(bill.getBillNo());
-        // 结算清单联动：退费后清单作废
+        // 清单 + 平台台账联动：清单作废（4102），平台台账同步冲正
+        MisSettleList active = settleListService.activeByBill(bill.getId());
         settleListService.voidList(bill.getId(), "退费冲正，清单作废");
+        if (active != null) {
+            cancelLedger(active.getListNo());
+        }
         return SettleResultVO.ok(null);
+    }
+
+    /**
+     * 清单上传后的平台受理落账（对应 4101A 上传 → 平台受理）。
+     * 窗口结算不走 HIS 报盘，但必须在平台侧留一本同样的对方账，否则月度申报会漏账。
+     */
+    private void publishLedger(MisBill bill, String listNo) {
+        MisSettlement s = new MisSettlement();
+        s.setTradeNo(listNo);
+        s.setSettlementNo(listNo);
+        s.setFixMedinsCode(properties.getMedins().getCode());
+        s.setBillNo(bill.getBillNo());
+        s.setEncounterType(bill.getSettleType());
+        s.setPatientName(bill.getPatientName());
+        s.setIdCard(bill.getIdCard());
+        s.setInsuranceType(bill.getInsuranceType());
+        s.setTotalAmount(bill.getTotalAmount() == null ? BigDecimal.ZERO : bill.getTotalAmount());
+        s.setInsurancePay(bill.getInsurancePay() == null ? BigDecimal.ZERO : bill.getInsurancePay());
+        s.setPersonalPay(bill.getPersonalAccount() == null ? BigDecimal.ZERO : bill.getPersonalAccount());
+        s.setSelfPay(bill.getCashPay() == null ? BigDecimal.ZERO : bill.getCashPay());
+        // 平台核定口径：窗口结算由平台试算引擎核定，直接取结算结果
+        s.setPoolConfirm(bill.getInsurancePay() == null ? BigDecimal.ZERO : bill.getInsurancePay());
+        s.setAccountDeduct(bill.getPersonalAccount() == null ? BigDecimal.ZERO : bill.getPersonalAccount());
+        s.setStatus(1);
+        s.setBillDate(bill.getSettleTime() == null ? java.time.LocalDate.now() : bill.getSettleTime().toLocalDate());
+        s.setWarnMsg("窗口结算清单受理");
+        settlementMapper.insert(s);
+        s.setReceiptNo("YBZ" + java.time.LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                + String.format("%06d", s.getId()));
+        settlementMapper.updateById(s);
+    }
+
+    /** 退费冲正：平台台账置为已撤销（与 2305 撤销同口径） */
+    private void cancelLedger(String settlementNo) {
+        MisSettlement s = settlementMapper.selectOne(new LambdaQueryWrapper<MisSettlement>()
+                .eq(MisSettlement::getSettlementNo, settlementNo)
+                .last("limit 1"));
+        if (s == null) {
+            return;
+        }
+        s.setStatus(2);
+        s.setCancelTime(LocalDateTime.now());
+        settlementMapper.updateById(s);
     }
 
     // ------------------------------------------------------------------

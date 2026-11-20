@@ -265,6 +265,11 @@ export function handleTodo(data) {
   return request.post('/system/todo/handle', data)
 }
 
+/** 从业务数据同步待办（幂等） */
+export function syncTodos() {
+  return request.post('/system/todo/sync')
+}
+
 // ========== 结算清单 ==========
 
 export function listSettleLists(params) {
@@ -273,6 +278,11 @@ export function listSettleLists(params) {
 
 export function getSettleListDetail(id) {
   return request.get(`/settle/list/detail/${id}`)
+}
+
+/** 清单质控回写（4104）：checkStatus 1-通过 2-退回整改 */
+export function checkSettleList(id, checkStatus, reason) {
+  return request.post('/settle/list/check', null, { params: cleanParams({ id, checkStatus, reason }) })
 }
 
 // ========== 目录分表（药品/诊疗/耗材） ==========

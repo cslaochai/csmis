@@ -17,6 +17,7 @@ import com.mis.mapper.MisInsuredPersonMapper;
 import com.mis.mapper.MisMessageMapper;
 import com.mis.mapper.MisSettlementMapper;
 import com.mis.service.SettlementGatewayService;
+import com.mis.service.SettleListService;
 import com.mis.vo.DayBillItemVO;
 import com.mis.vo.ReceiptVO;
 import com.mis.vo.SettlementVO;
@@ -46,19 +47,22 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     private final PolicyEngine policyEngine;
     private final MisProperties properties;
     private final ObjectMapper objectMapper;
+    private final SettleListService settleListService;
 
     public SettlementGatewayServiceImpl(MisSettlementMapper settlementMapper,
                                         MisMessageMapper messageMapper,
                                         MisInsuredPersonMapper personMapper,
                                         PolicyEngine policyEngine,
                                         MisProperties properties,
-                                        ObjectMapper objectMapper) {
+                                        ObjectMapper objectMapper,
+                                        SettleListService settleListService) {
         this.settlementMapper = settlementMapper;
         this.messageMapper = messageMapper;
         this.personMapper = personMapper;
         this.policyEngine = policyEngine;
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.settleListService = settleListService;
     }
 
     @Override
@@ -186,6 +190,9 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         s.setReceiptNo(receiptNo);
         settlementMapper.updateById(s);
 
+        // 平台受理即补建对应清单：保证清单号=受理流水，月度对账两侧笔笔可对
+        settleListService.ensureFromSettlement(s);
+
         // 6) 报文台账
         saveMessage("2304", dto.getTradeNo(), null, 1, receiptNo, null, rawPayload);
 
@@ -219,6 +226,9 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         original.setStatus(2);
         original.setCancelTime(LocalDateTime.now());
         settlementMapper.updateById(original);
+
+        // 2305 撤销 → 对应清单同步作废（4102 撤回同口径）
+        settleListService.voidBySettlementNo(original.getSettlementNo(), "撤销报盘，清单作废");
 
         // 冲正退个账：2301 实时结算扣过的个账必须原额退回参保人余额，否则撤销后患者的钱凭空消失。
         // 2304 报盘单 account_deduct=0，天然跳过。

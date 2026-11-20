@@ -49,9 +49,10 @@
         <el-table-column label="状态" width="80">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="190" fixed="right">
+        <el-table-column label="操作" width="230" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click.stop="openDetail(row)">明细</el-button>
+            <el-button link type="primary" @click.stop="openList(row)">结算清单</el-button>
             <el-button link type="warning" @click.stop="verifyTrace(row)">追溯码核验</el-button>
             <el-button link type="danger" :disabled="row.status === '已退费' || row.status === '异常'" @click.stop="reverse(row)">退费</el-button>
           </template>
@@ -106,11 +107,15 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listBills, getBillDetail, reverseBill } from '@/api/insurance'
 import { traceVerifyBill } from '@/api/supervise'
 import { INSURANCE_TYPES } from '@/lib/dict'
 import { PAGE_SIZES } from '@/lib/pagination'
+
+const route = useRoute()
+const router = useRouter()
 
 const insTypes = INSURANCE_TYPES
 const statuses = ['已结算', '待审核', '已退费', '异常']
@@ -152,6 +157,11 @@ async function openDetail(row) {
   Object.assign(detail, res.data)
   detailVisible.value = true
 }
+
+/** 关联单据：结算单 → 对应结算清单（清单号即平台受理流水） */
+function openList(row) {
+  router.push(`/settle/list?bizNo=${encodeURIComponent(row.billNo)}`)
+}
 async function reverse(row) {
   await ElMessageBox.confirm(`确认对结算单 ${row.billNo} 执行退费冲正？`, '退费冲正', { type: 'warning' })
   const res = await reverseBill(row.id)
@@ -169,5 +179,10 @@ async function verifyTrace(row) {
     ElMessage.warning(res.data.error || '核验失败')
   }
 }
-onMounted(load)
+onMounted(() => {
+  if (route.query.bizNo) {
+    q.billNo = String(route.query.bizNo)
+  }
+  load()
+})
 </script>

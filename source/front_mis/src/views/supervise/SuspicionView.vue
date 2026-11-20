@@ -75,6 +75,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { listSuspicions, runAudit } from '@/api/supervise'
 import { PAGE_SIZES } from '@/lib/pagination'
@@ -85,6 +86,7 @@ const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const running = ref(false)
+const route = useRoute()
 const q = reactive({ keyword: '', ruleType: '', status: '', bizSource: '', page: 1, size: 10 })
 
 const pending = computed(() => list.value.filter((x) => x.status === '待核实').length)
@@ -126,5 +128,11 @@ function statusType(s) {
   return { 待核实: 'warning', 已确认: 'danger', 已排除: 'info' }[s] || 'info'
 }
 
-onMounted(load)
+onMounted(() => {
+  if (route.query.bizNo) {
+    q.keyword = String(route.query.bizNo)
+    q.status = ''
+  }
+  load()
+})
 </script>

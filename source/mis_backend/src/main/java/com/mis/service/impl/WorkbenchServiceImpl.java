@@ -9,11 +9,7 @@ import com.mis.entity.MisRecon;
 import com.mis.entity.MifRecover;
 import com.mis.entity.MifSuspicion;
 import com.mis.mapper.MisBillMapper;
-import com.mis.mapper.MisFeeAuditMapper;
-import com.mis.mapper.MisPendingSettleMapper;
-import com.mis.mapper.MisReconMapper;
-import com.mis.mapper.MifRecoverMapper;
-import com.mis.mapper.MifSuspicionMapper;
+import com.mis.service.TodoService;
 import com.mis.service.WorkbenchService;
 import com.mis.vo.BillVO;
 import com.mis.vo.StatsVO;
@@ -35,11 +31,7 @@ import java.util.Map;
 public class WorkbenchServiceImpl implements WorkbenchService {
 
     private final MisBillMapper billMapper;
-    private final MisPendingSettleMapper pendingMapper;
-    private final MisFeeAuditMapper auditMapper;
-    private final MisReconMapper reconMapper;
-    private final MifSuspicionMapper suspicionMapper;
-    private final MifRecoverMapper recoverMapper;
+    private final TodoService todoService;
 
     @Override
     public WorkbenchVO summary() {
@@ -58,27 +50,19 @@ public class WorkbenchServiceImpl implements WorkbenchService {
         kpi.setPersonalAccount(sum(todays, MisBill::getPersonalAccount));
         kpi.setCashPay(sum(todays, MisBill::getCashPay));
 
-        long pending = pendingMapper.selectCount(new LambdaQueryWrapper<MisPendingSettle>()
-                .eq(MisPendingSettle::getStatus, 1));
-        long audit = auditMapper.selectCount(new LambdaQueryWrapper<MisFeeAudit>()
-                .eq(MisFeeAudit::getStatus, "待审核"));
-        long reconcile = reconMapper.selectCount(new LambdaQueryWrapper<MisRecon>()
-                .eq(MisRecon::getStatus, "待对账"));
-        long refund = billMapper.selectCount(new LambdaQueryWrapper<MisBill>()
-                .eq(MisBill::getStatus, "已退费"));
-        long suspicion = suspicionMapper.selectCount(new LambdaQueryWrapper<MifSuspicion>()
-                .eq(MifSuspicion::getStatus, "待核实"));
-        long recover = recoverMapper.selectCount(new LambdaQueryWrapper<MifRecover>()
-                .eq(MifRecover::getStatus, "待追回"));
+        // 待办统一从待办中心投影：先把业务数据补齐成待办，再按类型计数，避免工作台与待办中心两套数
+        todoService.syncFromBusiness();
+        Map<String, Long> todoCount = todoService.countOpenByType();
 
         WorkbenchVO.Todo todo = new WorkbenchVO.Todo();
-        todo.setPendingSettle((int) pending);
-        todo.setAudit((int) audit);
-        todo.setReconcile((int) reconcile);
-        todo.setRefund((int) refund);
-        todo.setSuspicion((int) suspicion);
-        todo.setRecover((int) recover);
-        todo.setTotal((int) (pending + audit + reconcile + suspicion + recover));
+        todo.setPendingSettle(count(todoCount, "mis_settle_pending"));
+        todo.setAudit(count(todoCount, "mis_fee_audit"));
+        todo.setReconcile(count(todoCount, "mis_recon"));
+        todo.setListCheck(count(todoCount, "mis_settle_list"));
+        todo.setSuspicion(count(todoCount, "mif_suspicion"));
+        todo.setRecover(count(todoCount, "mif_recover"));
+        todo.setTotal(todo.getPendingSettle() + todo.getAudit() + todo.getReconcile()
+                + todo.getListCheck() + todo.getSuspicion() + todo.getRecover());
 
         List<MisBill> recent = billMapper.selectPage(new Page<>(1, 6),
                 new LambdaQueryWrapper<MisBill>().orderByDesc(MisBill::getSettleTime)).getRecords();
@@ -142,6 +126,11 @@ public class WorkbenchServiceImpl implements WorkbenchService {
         vo.setByDept(byDept);
         vo.setTrend(trend);
         return vo;
+    }
+
+    private int count(Map<String, Long> m, String key) {
+        Long v = m.get(key);
+        return v == null ? 0 : v.intValue();
     }
 
     private BigDecimal sum(List<MisBill> list, java.util.function.Function<MisBill, BigDecimal> getter) {

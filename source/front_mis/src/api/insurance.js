@@ -97,6 +97,18 @@ export function listReconciliation(params) {
 export function doReconcile(period) {
   return request.post('/recon/doReconcile', { period })
 }
+/** 对明细账：逐笔比对平台台账与机构清单 */
+export function reconDetail(period) {
+  return request.get('/recon/detail', { params: { period } })
+}
+/** 差异核实完毕，确认账期 */
+export function confirmDiff(period, remark) {
+  return request.post('/recon/confirmDiff', null, { params: cleanParams({ period, remark }) })
+}
+/** 按平台台账补建缺失清单（机构补传 4101A） */
+export function backfillLists(period) {
+  return request.post('/recon/backfillLists', { period })
+}
 
 // ---------------- 费用合规性审核 ----------------
 export function feeAuditList(params) {

@@ -39,4 +39,13 @@ public interface TodoService {
 
     /** 按业务对象关闭未完成待办（业务办结时调用） */
     int closeByBiz(String bizType, Long bizId, String opinion);
+
+    /**
+     * 扫描业务数据，补齐缺失待办（幂等：同业务对象同类型已有未完成待办不重复生成）。
+     * 保证「待办中心」是各业务节点的唯一投影，而不是另一套孤立数据。
+     */
+    int syncFromBusiness();
+
+    /** 未完成待办按类型计数（工作台/首页用） */
+    java.util.Map<String, Long> countOpenByType();
 }

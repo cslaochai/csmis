@@ -32,8 +32,14 @@
           </div>
           <div class="q-item">
             <el-select v-model="q.todoType" placeholder="待办类型" clearable style="width:100%">
+              <el-option label="待结算" value="mis_settle_pending" />
               <el-option label="费用审核" value="mis_fee_audit" />
+              <el-option label="清单质控" value="mis_settle_list" />
+              <el-option label="清单退回整改" value="mis_settle_list_rect" />
+              <el-option label="账期对账" value="mis_recon" />
+              <el-option label="月度结算" value="mis_monthly" />
               <el-option label="疑点稽核" value="mif_suspicion" />
+              <el-option label="违规追回" value="mif_recover" />
               <el-option label="反欺诈线索" value="mif_fraud_clue" />
               <el-option label="库存盘点" value="mif_stock_check" />
             </el-select>
@@ -57,6 +63,7 @@
         <div class="flex gap-2 mt-2">
           <el-button type="primary" size="small" @click="search">查询</el-button>
           <el-button size="small" @click="reset">重置</el-button>
+          <el-button size="small" type="success" plain :loading="syncing" @click="sync">从业务数据同步待办</el-button>
         </div>
       </div>
     </div>
@@ -83,9 +90,10 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="生成时间" width="160" />
-        <el-table-column label="操作" width="130" fixed="right">
+        <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <template v-if="row.status === 0 || row.status === 1">
+              <el-button v-if="row.route" link type="primary" @click="openBiz(row)">办理</el-button>
               <el-button link type="success" @click="handle(row, 2)">办结</el-button>
               <el-button link type="info" @click="handle(row, 3)">取消</el-button>
             </template>
@@ -110,23 +118,49 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listTodos, countTodos, handleTodo } from '@/api/system'
+import { listTodos, countTodos, handleTodo, syncTodos } from '@/api/system'
 
+const router = useRouter()
 const rows = ref([])
 const total = ref(0)
 const loading = ref(false)
+const syncing = ref(false)
 const counts = ref({})
 
 const q = reactive({ keyword: '', todoType: '', status: null, priority: null, page: 1, size: 20 })
 
 function typeText(t) {
   return {
+    mis_settle_pending: '待结算',
     mis_fee_audit: '费用审核',
+    mis_settle_list: '清单质控',
+    mis_settle_list_rect: '清单退回整改',
+    mis_recon: '账期对账',
+    mis_monthly: '月度结算',
     mif_suspicion: '疑点稽核',
+    mif_recover: '违规追回',
     mif_fraud_clue: '反欺诈线索',
     mif_stock_check: '库存盘点',
   }[t] || t || '其他'
+}
+
+function openBiz(row) {
+  if (!row.route) return
+  router.push(row.bizNo ? `${row.route}?bizNo=${encodeURIComponent(row.bizNo)}` : row.route)
+}
+
+async function sync() {
+  syncing.value = true
+  try {
+    const res = await syncTodos()
+    ElMessage.success(`已同步，新增 ${res.data?.matched ?? 0} 条待办`)
+    search()
+    loadCount()
+  } finally {
+    syncing.value = false
+  }
 }
 function priText(p) { return { 1: '高', 2: '中', 3: '低' }[p] || '中' }
 function priTag(p) { return { 1: 'danger', 2: 'warning', 3: 'info' }[p] || 'info' }

@@ -21,7 +21,8 @@ public class WorkbenchVO implements Serializable {
         private int pendingSettle;
         private int audit;
         private int reconcile;
-        private int refund;
+        /** 结算清单待质控 */
+        private int listCheck;
         /** 待核实监管疑点 */
         private int suspicion;
         /** 待追回单数 */

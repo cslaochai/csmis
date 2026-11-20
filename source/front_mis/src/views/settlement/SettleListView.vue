@@ -40,7 +40,11 @@
     <div class="his-card p-3">
       <el-table :data="rows" v-loading="loading" size="small" border stripe>
         <el-table-column prop="listNo" label="清单号" width="160" />
-        <el-table-column prop="billNo" label="结算单号" width="160" />
+        <el-table-column label="结算单号" width="160">
+          <template #default="{ row }">
+            <el-button link type="primary" @click="openBill(row)">{{ row.billNo }}</el-button>
+          </template>
+        </el-table-column>
         <el-table-column prop="patientName" label="患者" width="90" />
         <el-table-column prop="idCardMask" label="证件号" width="160" />
         <el-table-column prop="insuranceType" label="险种" width="90" />
@@ -60,6 +64,15 @@
           </template>
         </el-table-column>
         <el-table-column prop="uploadTime" label="上传时间" width="160" />
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <template v-if="row.checkStatus === 0 || row.checkStatus === 2">
+              <el-button link type="success" @click="doCheck(row, 1)">质控通过</el-button>
+              <el-button link type="warning" @click="doCheck(row, 2)">退回</el-button>
+            </template>
+            <span v-else class="text-[12px] text-gray-400">已完成</span>
+          </template>
+        </el-table-column>
       </el-table>
 
       <div class="mt-3 flex justify-end">
@@ -78,8 +91,12 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { listSettleLists } from '@/api/system'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { listSettleLists, checkSettleList } from '@/api/system'
 
+const route = useRoute()
+const router = useRouter()
 const rows = ref([])
 const total = ref(0)
 const loading = ref(false)
@@ -109,5 +126,32 @@ function reset() {
   search()
 }
 
-onMounted(load)
+function openBill(row) {
+  router.push(`/settlement/bill?bizNo=${encodeURIComponent(row.billNo)}`)
+}
+
+async function doCheck(row, status) {
+  let reason = ''
+  if (status === 1) {
+    await ElMessageBox.confirm(`确认清单 ${row.listNo} 质控通过？`, '清单质控', { type: 'success' })
+  } else {
+    const { value } = await ElMessageBox.prompt(`退回清单 ${row.listNo}，请填写退回原因`, '清单退回整改', {
+      type: 'warning',
+      inputPlaceholder: '如：诊断编码与费用明细不符，请修正后重传',
+    })
+    reason = value || ''
+  }
+  const res = await checkSettleList(row.id, status, reason)
+  if (res.data?.ok) {
+    ElMessage.success('质控结论已回写，待办已同步')
+    load()
+  }
+}
+
+onMounted(() => {
+  if (route.query.bizNo) {
+    q.billNo = String(route.query.bizNo)
+  }
+  load()
+})
 </script>

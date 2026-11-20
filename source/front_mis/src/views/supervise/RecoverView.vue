@@ -70,6 +70,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { listRecovers, doRecover, writeOffRecover } from '@/api/supervise'
 import { PAGE_SIZES } from '@/lib/pagination'
@@ -78,6 +79,7 @@ import RecoverDetail from './RecoverDetail.vue'
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
+const route = useRoute()
 const q = reactive({ keyword: '', sourceType: '', status: '', page: 1, size: 10 })
 
 const pendingCount = computed(() => list.value.filter((x) => x.status === '待追回').length)
@@ -121,5 +123,11 @@ function statusType(s) {
   return { 待追回: 'danger', 已追回: 'success', 已核销: 'info' }[s] || 'info'
 }
 
-onMounted(load)
+onMounted(() => {
+  if (route.query.bizNo) {
+    q.keyword = String(route.query.bizNo)
+    q.status = ''
+  }
+  load()
+})
 </script>
