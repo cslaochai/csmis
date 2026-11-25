@@ -6,7 +6,7 @@ WORKDIR /app
 ENV TZ=Asia/Shanghai
 ENV JAVA_OPTS=""
 
-COPY mis-backend.jar /app/app.jar
+COPY mis-backend.jar /app/his-csmis.jar
 EXPOSE 8090
 
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/his-csmis.jar"]
