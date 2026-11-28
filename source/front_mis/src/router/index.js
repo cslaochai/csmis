@@ -23,25 +23,25 @@ const routes = [
         path: 'settlement/outpatient',
         name: 'OutpatientSettle',
         component: () => import('@/views/settlement/OutpatientSettleView.vue'),
-        meta: { title: '门诊医保结算' },
+        meta: { title: '门诊窗口结算' },
       },
       {
         path: 'settlement/inpatient',
         name: 'InpatientSettle',
         component: () => import('@/views/settlement/InpatientSettleView.vue'),
-        meta: { title: '住院医保结算' },
+        meta: { title: '住院窗口结算' },
       },
       {
         path: 'settlement/bill',
         name: 'SettleBill',
         component: () => import('@/views/settlement/SettleBillView.vue'),
-        meta: { title: '结算单管理' },
+        meta: { title: '结算单据' },
       },
       {
         path: 'settlement/gateway',
         name: 'GatewaySettle',
         component: () => import('@/views/settlement/GatewaySettleView.vue'),
-        meta: { title: '机构报盘接收' },
+        meta: { title: '报盘与接口台账' },
       },
       {
         path: 'settlement/monthly',
@@ -59,13 +59,13 @@ const routes = [
         path: 'settle/list',
         name: 'SettleList',
         component: () => import('@/views/settlement/SettleListView.vue'),
-        meta: { title: '结算清单' },
+        meta: { title: '医保结算清单' },
       },
       {
         path: 'settle/catalog',
         name: 'CatalogSplit',
         component: () => import('@/views/settlement/CatalogSplitView.vue'),
-        meta: { title: '目录分表管理' },
+        meta: { title: '目录分表' },
       },
       {
         path: 'insured/person',
@@ -101,7 +101,7 @@ const routes = [
         path: 'catalog',
         name: 'Catalog',
         component: () => import('@/views/catalog/CatalogView.vue'),
-        meta: { title: '三大目录与对照' },
+        meta: { title: '医保目录与对照' },
       },
       {
         path: 'filing/cross-region',
@@ -131,7 +131,7 @@ const routes = [
         path: 'claim',
         name: 'ManualClaim',
         component: () => import('@/views/claim/ManualClaimView.vue'),
-        meta: { title: '手工报销' },
+        meta: { title: '零星报销' },
       },
       // ---------------- 基金监管 ----------------
       {
@@ -180,13 +180,13 @@ const routes = [
         path: 'supervise/fraud',
         name: 'SuperviseFraud',
         component: () => import('@/views/supervise/FraudView.vue'),
-        meta: { title: '大数据反欺诈' },
+        meta: { title: '反欺诈模型' },
       },
       {
         path: 'supervise/precheck',
         name: 'SupervisePrecheck',
         component: () => import('@/views/supervise/PrecheckView.vue'),
-        meta: { title: '事前提醒/事中拦截' },
+        meta: { title: '事前提醒与事中审核' },
       },
       {
         path: 'supervise/report',
@@ -204,7 +204,7 @@ const routes = [
         path: 'supervise/random',
         name: 'SuperviseRandom',
         component: () => import('@/views/supervise/RandomView.vue'),
-        meta: { title: '双随机一公开' },
+        meta: { title: '双随机检查' },
       },
       {
         path: 'supervise/selfcheck',

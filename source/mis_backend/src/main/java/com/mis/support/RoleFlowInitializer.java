@@ -43,25 +43,25 @@ public class RoleFlowInitializer implements ApplicationRunner {
     private final SysUserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
 
-    /** 经办员：结算 → 清单 → 报盘，外加参保/目录/备案/进销存等前置业务 */
+    /** 经办员：综合看板 → 参保 → 结算审核/对账/个人报销 → 定点目录 → 财务结算拨付 */
     private static final List<Long> OPERATOR_MENUS = List.of(
-            2L, 200L, 201L, 202L, 203L, 204L, 205L, 206L,
-            1L, 5L, 6L, 11L,
-            21L, 22L, 23L, 24L,
-            31L, 32L,
-            33L, 150L, 151L, 152L);
+            1004L, 400L, 1L, 8L,
+            1000L, 300L, 301L, 31L, 32L, 6L,
+            2L, 310L, 311L, 312L, 150L, 23L, 24L, 7L, 11L,
+            1001L, 320L, 321L, 10L, 5L, 151L,
+            1002L, 330L, 25L, 26L);
 
-    /** 审核员：审核 → 质控 → 疑点 → 飞检 → 追回，以及规则/知识/信用等监管节点 */
+    /** 审核员：结算审核 + 监管全域（监管分组沿用 210-215） */
     private static final List<Long> AUDITOR_MENUS = List.of(
-            2L, 13L, 201L, 203L, 206L, 210L, 211L, 212L, 213L, 214L, 215L,
-            1L, 4L, 8L, 23L, 150L,
+            2L, 13L, 310L, 150L, 23L, 4L,
+            210L, 211L, 212L, 213L, 214L, 215L,
             131L, 132L, 133L, 134L, 135L, 136L, 137L, 138L, 139L,
             140L, 141L, 142L, 143L, 144L, 145L);
 
     /** 基金财务：对账 → 申报 → 拨付 → 清算，只读结算单/清单，避免误操作业务单据 */
     private static final List<Long> FINANCE_MENUS = List.of(
-            2L, 201L, 206L,
-            1L, 7L, 8L, 23L, 25L, 26L, 150L);
+            1004L, 400L, 1L, 8L,
+            2L, 310L, 311L, 330L, 150L, 23L, 7L, 25L, 26L);
 
     @Override
     @Transactional(rollbackFor = Exception.class)
