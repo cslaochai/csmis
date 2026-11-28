@@ -295,32 +295,6 @@ export function catalogSplitStats() {
   return request.get('/settle/catalog/stats')
 }
 
-// ========== 库存盘点 ==========
-
-export function listStockChecks(params) {
-  return request.get('/stock/check/listPage', { params: cleanParams(params) })
-}
-
-export function createStockCheck(params) {
-  return request.post('/stock/check/create', null, { params: cleanParams(params) })
-}
-
-export function getStockCheckItems(checkNo) {
-  return request.get('/stock/check/items', { params: { checkNo } })
-}
-
-export function submitStockCheckItems(data) {
-  return request.post('/stock/check/submitItems', data)
-}
-
-export function finishStockCheck(checkNo) {
-  return request.post('/stock/check/finish', null, { params: { checkNo } })
-}
-
-export function reviewStockCheck(checkNo, pass, opinion) {
-  return request.post('/stock/check/review', null, { params: { checkNo, pass, opinion } })
-}
-
 // ========== 个人账户划入（缴费记录驱动） ==========
 
 export function accrueAccount(idCard, payRecordIds) {

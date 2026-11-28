@@ -27,7 +27,9 @@
         <el-table-column prop="name" label="姓名" width="100" />
         <el-table-column prop="idCard" label="身份证号" width="180" />
         <el-table-column prop="insuranceNo" label="医保卡号" width="130" />
-        <el-table-column prop="gender" label="性别" width="70" align="center" />
+        <el-table-column label="性别" width="70" align="center">
+          <template #default="{ row }">{{ genderText(row.gender) }}</template>
+        </el-table-column>
         <el-table-column label="险种" width="120">
           <template #default="{ row }">
             <el-tag size="small" :type="row.insuranceType === '2' ? 'primary' : 'success'">
@@ -79,8 +81,7 @@
         </el-form-item>
         <el-form-item label="性别">
           <el-select v-model="form.gender" style="width:100%">
-            <el-option label="男" value="男" />
-            <el-option label="女" value="女" />
+            <el-option v-for="o in GENDER_OPTIONS" :key="o.value" :label="o.label" :value="o.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="险种">
@@ -118,6 +119,7 @@ import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { personListPage, personSave, personStatusChange } from '@/api/insurance'
 import { PAGE_SIZES } from '@/lib/pagination'
+import { GENDER_OPTIONS, genderText, genderCode } from '@/lib/gender'
 
 const list = ref([])
 const total = ref(0)
@@ -145,7 +147,7 @@ const saving = ref(false)
 const editId = ref('')
 const formRef = ref()
 const initForm = {
-  name: '', idCard: '', insuranceNo: '', gender: '男', insuranceType: '2',
+  name: '', idCard: '', insuranceNo: '', gender: '1', insuranceType: '2',
   personStatus: 1, accountBalance: 0, region: '长沙市', statusRemark: '',
 }
 const form = reactive({ ...initForm })
@@ -160,8 +162,8 @@ function openAdd() {
 }
 function openEdit(row) {
   Object.assign(form, {
-    name: row.name, idCard: row.idCard, insuranceNo: row.insuranceNo, gender: row.gender,
-    insuranceType: row.insuranceType, personStatus: row.personStatus,
+    name: row.name, idCard: row.idCard, insuranceNo: row.insuranceNo,
+    gender: genderCode(row.gender), insuranceType: row.insuranceType, personStatus: row.personStatus,
     accountBalance: row.accountBalance, region: row.region, statusRemark: row.statusRemark || '',
   })
   editId.value = row.id

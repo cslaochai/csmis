@@ -46,12 +46,15 @@ public class InsuredPersonServiceImpl implements InsuredPersonService {
     }
 
     @Override
-    public PageResult<InsuredPersonVO> page(String keyword, int pageNum, int pageSize) {
+    public PageResult<InsuredPersonVO> page(String keyword, String insuranceType, int pageNum, int pageSize) {
         LambdaQueryWrapper<MisInsuredPerson> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(keyword)) {
             wrapper.and(w -> w.like(MisInsuredPerson::getName, keyword)
                     .or().like(MisInsuredPerson::getIdCard, keyword)
                     .or().like(MisInsuredPerson::getInsuranceNo, keyword));
+        }
+        if (StringUtils.hasText(insuranceType)) {
+            wrapper.eq(MisInsuredPerson::getInsuranceType, insuranceType);
         }
         wrapper.orderByDesc(MisInsuredPerson::getId);
         Page<MisInsuredPerson> page = personMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
@@ -66,11 +69,13 @@ public class InsuredPersonServiceImpl implements InsuredPersonService {
                 .last("limit 1"));
         if (exist != null) {
             BeanUtils.copyProperties(saveDTO, exist);
+            exist.setGender(normalizeGender(exist.getGender()));
             personMapper.updateById(exist);
             return toVO(exist);
         }
         MisInsuredPerson person = new MisInsuredPerson();
         BeanUtils.copyProperties(saveDTO, person);
+        person.setGender(normalizeGender(person.getGender()));
         if (person.getPersonStatus() == null) {
             person.setPersonStatus(1);
         }
@@ -100,5 +105,23 @@ public class InsuredPersonServiceImpl implements InsuredPersonService {
         InsuredPersonVO vo = new InsuredPersonVO();
         BeanUtils.copyProperties(person, vo);
         return vo;
+    }
+
+    /** 性别口径与 HIS 对齐：1-男 2-女 9-未知；兼容历史数据传入的“男/女/未知” */
+    private String normalizeGender(String gender) {
+        if (!StringUtils.hasText(gender)) {
+            return gender;
+        }
+        String g = gender.trim();
+        if ("男".equals(g) || "1".equals(g)) {
+            return "1";
+        }
+        if ("女".equals(g) || "2".equals(g)) {
+            return "2";
+        }
+        if ("未知".equals(g) || "9".equals(g)) {
+            return "9";
+        }
+        return g;
     }
 }

@@ -2,11 +2,11 @@
 -- 演示用测试人员；HIS 患者若不在此处，2304 上传会按报文中的险种兜底接收并给出告警，参保查询则返回未参保。
 INSERT IGNORE INTO mis_insured_person
 (id_card, insurance_no, name, gender, insurance_type, person_status, account_balance, region) VALUES
-('430102199001011234', '430100001', '张三', '男', '2', 1, 3200.50, '长沙市'),
-('430102198505056789', '430100002', '李四', '女', '3', 1, 0.00,    '长沙市'),
-('430102197012121234', '430100003', '王五', '男', '2', 1, 1500.00, '长沙市'),
-('430121200006069999', '430100004', '赵六', '女', '3', 1, 0.00,    '长沙市'),
-('43010219660606001X', '430100005', '孙七', '男', '2', 0, 80.00,  '长沙市');
+('430102199001011234', '430100001', '张三', '1', '2', 1, 3200.50, '长沙市'),
+('430102198505056789', '430100002', '李四', '2', '3', 1, 0.00,    '长沙市'),
+('430102197012121234', '430100003', '王五', '1', '2', 1, 1500.00, '长沙市'),
+('430121200006069999', '430100004', '赵六', '2', '3', 1, 0.00,    '长沙市'),
+('43010219660606001X', '430100005', '孙七', '1', '2', 0, 80.00,  '长沙市');
 
 -- =====================================================================
 -- 系统基础铺底（仿 HIS 02-铺底基础数据）：科室 / 角色 / 菜单 / 角色菜单 / 员工 / 岗位 / 字典 / 配置
@@ -600,4 +600,47 @@ INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
 
 -- 6) 清理早期试验写入的空授权（指向不存在的 340-353）
 DELETE FROM sys_role_menu WHERE menu_id BETWEEN 340 AND 353;
+
+
+-- =====================================================================
+-- 菜单 v3：清理错位菜单（与 scripts/menu_v3_cleanup.sql 一致，幂等）
+-- 判定原则：菜单只对应经办机构对外的一次业务动作；
+--           院内作业页（门诊/住院窗口结算、库存盘点）不再挂到局端菜单。
+-- =====================================================================
+
+-- 1) 停用院内作业页
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (21,22,152);
+DELETE rm FROM sys_role_menu rm WHERE rm.menu_id IN (21,22,152);
+
+-- 2) 「机构端演示」分组清空后停用
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id=313;
+DELETE rm FROM sys_role_menu rm WHERE rm.menu_id=313;
+
+-- 3) 进销存移入专项监管，口径改为「上传数据监测」
+UPDATE sys_menu SET parent_id=214, menu_name='药品耗材进销存监测', path='/supervise/stock',
+       component='stock/StockView', menu_key='supervise.stock', icon='Box', sort_order=5,
+       remark='定点机构进销存上传数据比对（上传完整性、进销存与结算量差异）'
+ WHERE id=33 AND menu_key='stock.manage';
+
+-- 4) 术语对齐：局端叫内设机构和人员
+UPDATE sys_menu SET menu_name='内设机构' WHERE id=96;
+UPDATE sys_menu SET menu_name='人员档案' WHERE id=97;
+
+-- 5) 进销存监测补审核员授权（id 无自增，显式指定）
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id)
+SELECT 1170, r.id, 33 FROM sys_role r WHERE r.role_code='MSS_AUDITOR' AND r.status=1;
+
+-- 6) 性别字典：与 HIS 主系统同一口径（1-男 2-女 9-未知）
+INSERT INTO sys_dict_type (id,dict_type,dict_name,status,dict_source,remark)
+SELECT 15,'sys_gender','性别',1,1,'与 HIS 统一：1-男 2-女 9-未知' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_type t WHERE t.dict_type='sys_gender');
+INSERT INTO sys_dict_data (id,dict_type,dict_label,dict_value,dict_sort,is_default,status,dict_source)
+SELECT 5336,'sys_gender','男','1',1,1,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='sys_gender' AND d.dict_value='1');
+INSERT INTO sys_dict_data (id,dict_type,dict_label,dict_value,dict_sort,is_default,status,dict_source)
+SELECT 5337,'sys_gender','女','2',2,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='sys_gender' AND d.dict_value='2');
+INSERT INTO sys_dict_data (id,dict_type,dict_label,dict_value,dict_sort,is_default,status,dict_source)
+SELECT 5338,'sys_gender','未知','9',3,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='sys_gender' AND d.dict_value='9');
 

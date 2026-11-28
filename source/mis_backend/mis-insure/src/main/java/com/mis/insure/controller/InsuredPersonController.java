@@ -32,9 +32,10 @@ public class InsuredPersonController {
     /** 管理端分页 */
     @GetMapping("/person/listPage")
     public Result<PageResult<InsuredPersonVO>> listPage(@RequestParam(required = false) String keyword,
+                                                        @RequestParam(required = false) String insuranceType,
                                                         @RequestParam(defaultValue = "1") int pageNum,
                                                         @RequestParam(defaultValue = "10") int pageSize) {
-        return Result.success(personService.page(keyword, pageNum, pageSize));
+        return Result.success(personService.page(keyword, insuranceType, pageNum, pageSize));
     }
 
     /** 新增/同步参保人 */

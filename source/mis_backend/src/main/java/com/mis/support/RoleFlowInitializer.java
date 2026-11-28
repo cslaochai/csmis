@@ -51,12 +51,13 @@ public class RoleFlowInitializer implements ApplicationRunner {
             1001L, 320L, 321L, 10L, 5L, 151L,
             1002L, 330L, 25L, 26L);
 
-    /** 审核员：结算审核 + 监管全域（监管分组沿用 210-215） */
+    /** 审核员：结算审核 + 监管全域（监管分组沿用 210-215）；33 为进销存上传监测 */
     private static final List<Long> AUDITOR_MENUS = List.of(
             2L, 13L, 310L, 150L, 23L, 4L,
             210L, 211L, 212L, 213L, 214L, 215L,
             131L, 132L, 133L, 134L, 135L, 136L, 137L, 138L, 139L,
-            140L, 141L, 142L, 143L, 144L, 145L);
+            140L, 141L, 142L, 143L, 144L, 145L,
+            33L);
 
     /** 基金财务：对账 → 申报 → 拨付 → 清算，只读结算单/清单，避免误操作业务单据 */
     private static final List<Long> FINANCE_MENUS = List.of(

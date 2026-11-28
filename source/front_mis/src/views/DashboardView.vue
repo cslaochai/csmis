@@ -35,8 +35,8 @@
         <div class="font-semibold text-[15px] mb-3 text-[#0B3B66]">待办事项</div>
         <div class="space-y-3">
           <div class="flex items-center justify-between p-3 rounded-lg bg-[#E8F1FA]">
-            <div><div class="text-[13px] font-medium">待结算业务</div><div class="text-[11px] text-gray-500">门诊 + 住院</div></div>
-            <el-button type="primary" link @click="go('/settlement/outpatient')">{{ summary.todo.pendingSettle }} 笔 ›</el-button>
+            <div><div class="text-[13px] font-medium">报盘与接口台账</div><div class="text-[11px] text-gray-500">机构上传 / 回执 / 重传</div></div>
+            <el-button type="primary" link @click="go('/settlement/gateway')">查看 ›</el-button>
           </div>
           <div class="flex items-center justify-between p-3 rounded-lg bg-[#FEF3C7]">
             <div><div class="text-[13px] font-medium">费用审核</div><div class="text-[11px] text-gray-500">含乙/丙类明细</div></div>
@@ -94,7 +94,7 @@ const router = useRouter()
 const summary = reactive({ kpi: {}, todo: {}, recentBills: [] })
 
 const steps = [
-  { label: '待结算', key: 'pendingSettle', path: '/settlement/outpatient' },
+  { label: '机构上传', key: null, path: '/settlement/gateway' },
   { label: '清单待质控', key: 'listCheck', path: '/settle/list' },
   { label: '待对账', key: 'reconcile', path: '/reconciliation' },
   { label: '月度申报', key: null, path: '/settlement/monthly' },

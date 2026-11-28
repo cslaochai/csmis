@@ -310,7 +310,7 @@ public class TodoServiceImpl implements TodoService {
             return null;
         }
         return switch (bizType) {
-            case "mis_pending_settle", "mis_settle_pending" -> "/settlement/outpatient";
+            case "mis_pending_settle", "mis_settle_pending" -> "/settlement/gateway";
             case "mis_bill", "mis_settlement" -> "/settlement/bill";
             case "mis_fee_audit" -> "/audit/fee";
             case "mis_recon" -> "/reconciliation";
@@ -319,7 +319,7 @@ public class TodoServiceImpl implements TodoService {
             case "mif_recover" -> "/supervise/recover";
             case "mis_monthly" -> "/settlement/monthly";
             case "mif_fraud_clue" -> "/supervise/fraud";
-            case "mif_stock_check" -> "/stock/check";
+            case "mif_stock_check" -> "/supervise/stock";
             default -> null;
         };
     }

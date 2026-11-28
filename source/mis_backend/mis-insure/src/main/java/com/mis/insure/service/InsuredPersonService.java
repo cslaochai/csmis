@@ -14,9 +14,9 @@ public interface InsuredPersonService {
     InsuredPersonVO query(PersonQueryDTO queryDTO);
 
     /**
-     * 管理端分页
+     * 管理端分页（keyword 匹配姓名/身份证/医保卡号；insuranceType 为空表示不限险种）
      */
-    PageResult<InsuredPersonVO> page(String keyword, int pageNum, int pageSize);
+    PageResult<InsuredPersonVO> page(String keyword, String insuranceType, int pageNum, int pageSize);
 
     /**
      * 新增/同步参保人（按身份证幂等）
