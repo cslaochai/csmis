@@ -68,7 +68,7 @@ public class SecMessageCrypto {
     /** 预共享密钥（数字信封模式下只作旧信封解密兜底） */
     private final byte[] sm4Key;
     /** 前置机 SM2 公钥；非空 = 回执方向改用数字信封 */
-    private final PublicKey peerPublicKey;
+    private final ECPublicKeyParameters peerPublicKey;
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final SecureRandom random = new SecureRandom();
 
@@ -157,7 +157,7 @@ public class SecMessageCrypto {
             // 3. 验签（keyEnc 一并参与，防止会话密钥被替换）
             String keyEnc = env.path("keyEnc").asText(null);
             String canonical = canonical(encData, timeStamp, certSerial, keyEnc);
-            if (!sm2Verify(leaf.getPublicKey(), canonical, HexUtil.decodeHex(signHex))) {
+            if (!sm2Verify(leaf, canonical, HexUtil.decodeHex(signHex))) {
                 throw new IllegalStateException("SM2 验签失败：报文被篡改或签名值不符");
             }
             // 4. 解密还原业务报文：验签通过后才动私钥
@@ -216,7 +216,7 @@ public class SecMessageCrypto {
     private String sm2EncryptSessionKey(byte[] sessionKey) {
         try {
             SM2Engine engine = new SM2Engine(SM2_MODE);
-            engine.init(true, new ParametersWithRandom(gmPublicKeyParameters(peerPublicKey), random));
+            engine.init(true, new ParametersWithRandom(peerPublicKey, random));
             byte[] out = engine.processBlock(sessionKey, 0, sessionKey.length);
             return Base64.getEncoder().encodeToString(out);
         } catch (Exception e) {
@@ -240,10 +240,18 @@ public class SecMessageCrypto {
      * 证书里的公钥是 SPKI，曲线 OID 1.2.840.10045.3.1.7 会被默认解析成 NIST P-256；
      * 必须取点坐标后按国密曲线 sm2p256v1 重建参数，否则加解密会用到错误的曲线。
      */
-    private ECPublicKeyParameters gmPublicKeyParameters(PublicKey publicKey) {
-        ECPublicKey ecPub = (ECPublicKey) publicKey;
+    private ECPublicKeyParameters toGmPublicKey(byte[] spkiDer) {
+        org.bouncycastle.asn1.x509.SubjectPublicKeyInfo spki =
+                org.bouncycastle.asn1.x509.SubjectPublicKeyInfo.getInstance(spkiDer);
+        String curveOid = spki.getAlgorithm().getParameters() == null
+                ? ""
+                : org.bouncycastle.asn1.ASN1ObjectIdentifier
+                .getInstance(spki.getAlgorithm().getParameters().toASN1Primitive()).getId();
+        if (!"1.2.156.10197.1.301".equals(curveOid)) {
+            throw new IllegalStateException("公钥不是 SM2 曲线（曲线 OID=" + curveOid + "）");
+        }
         X9ECParameters params = GMNamedCurves.getByName("sm2p256v1");
-        ECPoint q = params.getCurve().createPoint(ecPub.getW().getAffineX(), ecPub.getW().getAffineY());
+        ECPoint q = params.getCurve().decodePoint(spki.getPublicKeyData().getBytes());
         ECDomainParameters domain = new ECDomainParameters(
                 params.getCurve(), params.getG(), params.getN(), params.getH());
         return new ECPublicKeyParameters(q, domain);
@@ -268,21 +276,17 @@ public class SecMessageCrypto {
         }
     }
 
-    private boolean sm2Verify(PublicKey publicKey, String content, byte[] signDer) {
+    /**
+     * 用证书验签。SM2 公钥的曲线 OID 不是标准 EC 曲线，{@code cert.getPublicKey()} 会直接抛
+     * “cannot identify EC public key”；这里从证书 DER 里取 SPKI 位串，按 sm2p256v1 重建点再验签。
+     */
+    private boolean sm2Verify(X509Certificate cert, String content, byte[] signDer) {
         try {
-            // 证书公钥 SPKI 的 OID 1.2.840.10045.3.1.7 会被 BC 默认解析为 NIST P-256；
-            // 必须取出点坐标后按 GM 曲线（sm2p256v1）构造公钥参数再验签，否则曲线不同必然失败
-            java.security.interfaces.ECPublicKey ecPub = (java.security.interfaces.ECPublicKey) publicKey;
-            java.security.spec.ECPoint w = ecPub.getW();
-            org.bouncycastle.jce.spec.ECParameterSpec gmSpec =
-                    org.bouncycastle.jce.ECNamedCurveTable.getParameterSpec("sm2p256v1");
-            org.bouncycastle.math.ec.ECPoint q = gmSpec.getCurve().createPoint(w.getAffineX(), w.getAffineY());
-            org.bouncycastle.crypto.params.ECDomainParameters domain =
-                    new org.bouncycastle.crypto.params.ECDomainParameters(gmSpec.getCurve(), gmSpec.getG(), gmSpec.getN(), gmSpec.getH());
-            org.bouncycastle.crypto.params.ECPublicKeyParameters pubParams =
-                    new org.bouncycastle.crypto.params.ECPublicKeyParameters(q, domain);
+            ECPublicKeyParameters pub = toGmPublicKey(
+                    org.bouncycastle.asn1.x509.Certificate.getInstance(cert.getEncoded())
+                            .getSubjectPublicKeyInfo().getEncoded());
             org.bouncycastle.crypto.Signer signer = new org.bouncycastle.crypto.signers.SM2Signer();
-            signer.init(false, pubParams);
+            signer.init(false, pub);
             byte[] data = content.getBytes(StandardCharsets.UTF_8);
             signer.update(data, 0, data.length);
             return signer.verifySignature(signDer);
@@ -310,21 +314,25 @@ public class SecMessageCrypto {
     }
 
     /** 读前置机 SM2 公钥：先按 PEM 证书解（取证书里的公钥），失败再按 SPKI 公钥解 */
-    private PublicKey readPublicKey(Resource resource) {
+    /** 读前置机 SM2 公钥：证书取 SPKI，或直接是 PUBLIC KEY；都按 SM2 曲线重建点 */
+    private ECPublicKeyParameters readPublicKey(Resource resource) {
         try (InputStream in = resource.getInputStream()) {
             byte[] bytes = in.readAllBytes();
             String pem = new String(bytes, StandardCharsets.UTF_8);
+            byte[] spki;
             if (pem.contains("BEGIN CERTIFICATE")) {
                 CertificateFactory cf = CertificateFactory.getInstance("X.509", "BC");
                 X509Certificate cert = (X509Certificate) cf.generateCertificate(
                         new java.io.ByteArrayInputStream(bytes));
-                return cert.getPublicKey();
+                spki = org.bouncycastle.asn1.x509.Certificate.getInstance(cert.getEncoded())
+                        .getSubjectPublicKeyInfo().getEncoded();
+            } else {
+                String base64 = pem.replaceAll("-----BEGIN [^-]+-----", "")
+                        .replaceAll("-----END [^-]+-----", "")
+                        .replaceAll("\\s", "");
+                spki = Base64.getDecoder().decode(base64);
             }
-            String base64 = pem.replaceAll("-----BEGIN [^-]+-----", "")
-                    .replaceAll("-----END [^-]+-----", "")
-                    .replaceAll("\\s", "");
-            byte[] spki = Base64.getDecoder().decode(base64);
-            return KeyFactory.getInstance("EC", "BC").generatePublic(new java.security.spec.X509EncodedKeySpec(spki));
+            return toGmPublicKey(spki);
         } catch (Exception e) {
             throw new IllegalStateException("前置机 SM2 公钥加载失败：" + resource.getDescription(), e);
         }

@@ -83,7 +83,7 @@ public class GatewayCryptoFilter extends OncePerRequestFilter {
                     business.length() > 80 ? business.substring(0, 80) : business);
         } catch (Exception e) {
             log.warn("[报文安全] 验签解密失败 uri={} body前80={} err={}", request.getRequestURI(),
-                    body.length() > 80 ? body.substring(0, 80) : body, e.getMessage());
+                    body.length() > 80 ? body.substring(0, 80) : body, e.getMessage(), e);
             writeError(response, "报文安全校验失败：" + e.getMessage());
             return;
         }
