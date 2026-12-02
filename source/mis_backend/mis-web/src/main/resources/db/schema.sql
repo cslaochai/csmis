@@ -2890,4 +2890,18 @@ CREATE TABLE IF NOT EXISTS mis_mdtrt_log (
     PRIMARY KEY (id),
     UNIQUE KEY uk_mdtrt_id (mdtrt_id),
     KEY idx_mdtrt_certno (certno)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='就医登记流水（2401/2402）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='就医登记流水（2401/2402/2201）';
+
+-- 2406/2407 就医特殊属性（住院特殊标识、优抚/工伤等，上传后待经办审核）
+CREATE TABLE IF NOT EXISTS mis_mdtrt_special (
+    id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    mdtrt_id    VARCHAR(40)  NOT NULL COMMENT '就医登记号',
+    certno      VARCHAR(32)  DEFAULT NULL COMMENT '证件号码',
+    psn_name    VARCHAR(64)  DEFAULT NULL COMMENT '人员姓名',
+    attr_type   VARCHAR(16)  NOT NULL COMMENT '住院人员就诊属性类型（地方扩展字典）',
+    attr_value  VARCHAR(64)  DEFAULT NULL COMMENT '属性值',
+    upload_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+    PRIMARY KEY (id),
+    KEY idx_special_mdtrt (mdtrt_id),
+    KEY idx_special_certno (certno)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='就医特殊属性（2406/2407）';

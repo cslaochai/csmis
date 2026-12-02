@@ -1,34 +1,33 @@
 package com.mis.gateway.controller;
 
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mis.common.base.Result;
 import com.mis.common.base.PageVO;
 import com.mis.gateway.dto.CancelSettlementDTO;
 import com.mis.gateway.dto.GatewayRealTimeSettleDTO;
 import com.mis.gateway.dto.UploadSettlementDTO;
-import com.mis.domain.entity.MisCatalog;
-import com.mis.domain.mapper.MisCatalogMapper;
 import com.mis.gateway.service.GatewayRealTimeSettleService;
 import com.mis.gateway.service.PersonGatewayService;
 import com.mis.gateway.service.SettlementGatewayService;
+import com.mis.gateway.service.StandardGatewayService;
 import com.mis.gateway.service.VisitGatewayService;
 import com.mis.gateway.vo.DayBillItemVO;
 import com.mis.gateway.vo.GatewaySettleVO;
 import com.mis.gateway.vo.ReceiptVO;
 import com.mis.settle.vo.SettlementVO;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
  * 医保前置网关（HIS 前置机对端）。
  *
- * <p>编号一律按国标：1101 人员信息、2001 待遇检查、2202/2203/2204/2205 门诊过程、
- * 2206/2207/2208 门诊结算与撤销、2301/2302 住院明细、2303/2304/2305 住院结算与撤销、
- * 2401/2402 住院办理、4101/4103 结算清单、5301 慢特病查询。
- * 2201（现为门诊挂号）、2304 旧义（结算清单上传）等历史路径不再提供别名为结算类使用。
+ * <p>编号一律按《定点医药机构接口规范（基线版）V1.2.02》：1101 人员信息、2001 待遇检查、
+ * 2201 门诊挂号、2202/2203/2204/2205 门诊过程、2206/2207/2208 门诊结算与撤销、
+ * 2301/2302 住院明细、2303/2304/2305 住院结算与撤销、2401/2402 住院办理、
+ * 4101/4101A 清单上传、4102 清单状态修改、4103 清单查询、4104 质控、4105 统计、5301 慢特病查询。
+ * 2201 曾被当作 2206 的兼容别名，已按规范拆开：挂号走 2201，预结算只走 2206。
  */
 @RestController
 public class GatewayController {
@@ -37,18 +36,18 @@ public class GatewayController {
     private final GatewayRealTimeSettleService realTimeSettleService;
     private final PersonGatewayService personGatewayService;
     private final VisitGatewayService visitGatewayService;
-    private final MisCatalogMapper catalogMapper;
+    private final StandardGatewayService standardGatewayService;
 
     public GatewayController(SettlementGatewayService gatewayService,
                              GatewayRealTimeSettleService realTimeSettleService,
                              PersonGatewayService personGatewayService,
                              VisitGatewayService visitGatewayService,
-                             MisCatalogMapper catalogMapper) {
+                             StandardGatewayService standardGatewayService) {
         this.gatewayService = gatewayService;
         this.realTimeSettleService = realTimeSettleService;
         this.personGatewayService = personGatewayService;
         this.visitGatewayService = visitGatewayService;
-        this.catalogMapper = catalogMapper;
+        this.standardGatewayService = standardGatewayService;
     }
 
     // ================================================================
@@ -89,12 +88,6 @@ public class GatewayController {
 
     // ---- 过程报文：只做格式校验与台账，不改资金 ----
 
-    /** 2202 门诊挂号撤销 */
-    @PostMapping("/gateway/2202")
-    public Result<Map<String, Object>> cancelRegist2202(@RequestBody(required = false) String body) {
-        return Result.success(visitGatewayService.process("2202", body));
-    }
-
     /** 2203 门诊就诊信息上传 */
     @PostMapping("/gateway/2203")
     public Result<Map<String, Object>> visit2203(@RequestBody(required = false) String body) {
@@ -132,27 +125,40 @@ public class GatewayController {
     }
 
     /**
-     * 4101 结算清单上传（HIS 报盘原文）。
-     * 国标编号：4101 医疗保障基金结算清单上传；原 2304 是「住院结算」，本接口与它无关。
+     * 4101 / 4101A 结算清单上传（HIS 报盘原文）。
+     * 4101 是现行编号，4101A 是分期过渡编号，两者入参一致，回执统一按 4101 记。
      * 报文非法时按前置机口径回 infcode=-1，而非 HTTP 5xx。
      */
-    @PostMapping("/gateway/4101")
+    @PostMapping({"/gateway/4101", "/gateway/4101A"})
     public Result<ReceiptVO> upload4101(@RequestBody String body) {
         return Result.success(gatewayService.receive4101Raw(body));
     }
 
     /**
-     * 4103 结算清单撤销。
-     * 国标编号：4103 医疗保障基金结算清单撤销；原 2305 是「住院结算撤销」，本接口与它无关。
-     * {@code /gateway/2305} 仅作存量调用方的兼容别名，新链路请走 4103。
+     * 4102 结算清单状态修改（机构撤回已提交清单）。
+     * 规范里 4102 才叫「状态修改/撤回」，4103 是查询；把撤销挂在 4103 是常见误用。
      */
-    /**
-     * 4103 结算清单撤销。
-     * 国标编号：4103 医疗保障基金结算清单撤销；原 2305 是「住院结算撤销」，本接口与它无关。
-     */
+    @PostMapping("/gateway/4102")
+    public Result<ReceiptVO> modify4102(@RequestBody String body) {
+        return Result.success(gatewayService.modify4102Raw(body));
+    }
+
+    /** 4103 结算清单详细信息查询 */
     @PostMapping("/gateway/4103")
-    public Result<ReceiptVO> upload4103(@RequestBody String body) {
-        return Result.success(gatewayService.receive4103Raw(body));
+    public Result<Map<String, Object>> query4103(@RequestBody(required = false) String body) {
+        return Result.success(gatewayService.query4103(body));
+    }
+
+    /** 4104 结算清单质控结果查询 */
+    @PostMapping("/gateway/4104")
+    public Result<Map<String, Object>> quality4104(@RequestBody(required = false) String body) {
+        return Result.success(gatewayService.quality4104(body));
+    }
+
+    /** 4105 结算清单数量统计查询 */
+    @PostMapping("/gateway/4105")
+    public Result<Map<String, Object>> count4105(@RequestBody(required = false) String body) {
+        return Result.success(gatewayService.count4105(body));
     }
 
     /** 2208 门诊结算撤销：按原 tradeNo 冲正 2207，个账原额退回 */
@@ -188,9 +194,8 @@ public class GatewayController {
     /**
      * 2206 门诊预结算（HIS 收费窗口实时调，不落库）。
      * 传患者身份 + 费用明细，返回统筹/个账/现金 splits，供收费员与患者核对。
-     * 原 2201 在规范里是「门诊挂号」，此处保留为兼容别名，新链路走 2206。
      */
-    @PostMapping({"/gateway/2206", "/gateway/2201"})
+    @PostMapping("/gateway/2206")
     public Result<GatewaySettleVO> preSettle(@RequestBody GatewayRealTimeSettleDTO dto) {
         return Result.success(realTimeSettleService.preSettle(dto));
     }
@@ -226,54 +231,41 @@ public class GatewayController {
     }
 
     // ================================================================
-    // 目录下载（国家医保接口 1301/1302/1303：药品/诊疗项目/医用耗材）
-    // 供医院前置机（csmig）定期拉取医保目录，离线缓存后做院内↔医保对照
+    // 其余机构侧交易统一入口：按 URI 末段交易编号分发
+    // 覆盖 1201 机构信息、1901 字典、1301~1321 目录、2201/2202 挂号、2203A 就诊、
+    // 2403/2404 住院变更与撤销、2406/2407 就医特殊属性、2501~2507 备案、2601 冲正、
+    // 3101~3103 明细审核、3201/3202 对账、3301/3302 目录对照、3401~3403 科室、
+    // 42xx~47xx 采集上传、5101/5102/5201~5206/5302/5401 查询、9001 签到、9101/9102 文件
     // ================================================================
-
-    /** 1301 药品目录下载（西药/中成药/中草药） */
-    @PostMapping("/gateway/1301")
-    public Result<Map<String, Object>> download1301() {
-        return catalogDownload("DRUG");
-    }
-
-    /** 1302 诊疗项目目录下载 */
-    @PostMapping("/gateway/1302")
-    public Result<Map<String, Object>> download1302() {
-        return catalogDownload("DIAG");
-    }
-
-    /** 1303 医用耗材目录下载 */
-    @PostMapping("/gateway/1303")
-    public Result<Map<String, Object>> download1303() {
-        return catalogDownload("MAT");
-    }
-
-    private Result<Map<String, Object>> catalogDownload(String dictType) {
-        LambdaQueryWrapper<MisCatalog> q = new LambdaQueryWrapper<>();
-        switch (dictType) {
-            case "DRUG" -> q.in(MisCatalog::getCategory, "西药", "中成药", "中草药");
-            case "DIAG" -> q.eq(MisCatalog::getCategory, "诊疗项目");
-            case "MAT" -> q.eq(MisCatalog::getCategory, "医用耗材");
-            default -> throw new IllegalArgumentException("不支持的目录类型：" + dictType);
-        }
-        List<MisCatalog> list = catalogMapper.selectList(q.orderByAsc(MisCatalog::getYbCode));
-        Map<String, Object> data = new HashMap<>();
-        data.put("infcode", 0);
-        data.put("errMsg", null);
-        data.put("catalogType", dictType);
-        data.put("total", list.size());
-        data.put("list", list.stream().map(c -> {
-            Map<String, Object> m = new HashMap<>();
-            m.put("ybCode", c.getYbCode());
-            m.put("name", c.getName());
-            m.put("category", c.getCategory());
-            m.put("spec", c.getSpec());
-            m.put("unit", c.getUnit());
-            m.put("payClass", c.getPayClass());
-            m.put("limitPrice", c.getLimitPrice());
-            m.put("status", c.getStatus());
-            return m;
-        }).toList());
-        return Result.success(data);
+    @PostMapping({
+            "/gateway/1201", "/gateway/1901",
+            "/gateway/1301", "/gateway/1302", "/gateway/1303", "/gateway/1304", "/gateway/1305",
+            "/gateway/1306", "/gateway/1306A", "/gateway/1307", "/gateway/1308", "/gateway/1309",
+            "/gateway/1310", "/gateway/1311", "/gateway/1312", "/gateway/1313", "/gateway/1314",
+            "/gateway/1315", "/gateway/1316", "/gateway/1317", "/gateway/1318", "/gateway/1319",
+            "/gateway/1321",
+            "/gateway/2201", "/gateway/2202", "/gateway/2203A",
+            "/gateway/2403", "/gateway/2404", "/gateway/2406", "/gateway/2407",
+            "/gateway/2501", "/gateway/2502", "/gateway/2503", "/gateway/2504",
+            "/gateway/2505", "/gateway/2506", "/gateway/2507",
+            "/gateway/2601",
+            "/gateway/3101", "/gateway/3102", "/gateway/3103",
+            "/gateway/3201", "/gateway/3202",
+            "/gateway/3301", "/gateway/3302",
+            "/gateway/3401", "/gateway/3402", "/gateway/3403",
+            "/gateway/4201", "/gateway/4202", "/gateway/4203", "/gateway/4205", "/gateway/4206",
+            "/gateway/4301", "/gateway/4302", "/gateway/4401", "/gateway/4402",
+            "/gateway/4501", "/gateway/4502", "/gateway/4504", "/gateway/4507", "/gateway/4508",
+            "/gateway/4601", "/gateway/4602", "/gateway/4701",
+            "/gateway/5101", "/gateway/5102",
+            "/gateway/5201", "/gateway/5202", "/gateway/5203", "/gateway/5204", "/gateway/5206",
+            "/gateway/5302", "/gateway/5401",
+            "/gateway/9001", "/gateway/9101", "/gateway/9102"
+    })
+    public Result<Map<String, Object>> standard(HttpServletRequest request,
+                                                @RequestBody(required = false) String body) {
+        String uri = request.getRequestURI();
+        String code = uri.substring(uri.lastIndexOf('/') + 1);
+        return Result.success(standardGatewayService.handle(code, body));
     }
 }

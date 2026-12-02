@@ -23,6 +23,7 @@ import com.mis.gateway.vo.DayBillItemVO;
 import com.mis.gateway.vo.ReceiptVO;
 import com.mis.settle.vo.SettlementVO;
 import org.springframework.beans.BeanUtils;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -32,7 +33,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -49,6 +52,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     private final PolicyEngine policyEngine;
     private final MisProperties properties;
     private final ObjectMapper objectMapper;
+    private final JdbcTemplate jdbcTemplate;
 
     public SettlementGatewayServiceImpl(MisSettlementMapper settlementMapper,
                                         MisMessageMapper messageMapper,
@@ -56,7 +60,8 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
                                         MisSettleListMapper settleListMapper,
                                         PolicyEngine policyEngine,
                                         MisProperties properties,
-                                        ObjectMapper objectMapper) {
+                                        ObjectMapper objectMapper,
+                                        JdbcTemplate jdbcTemplate) {
         this.settlementMapper = settlementMapper;
         this.messageMapper = messageMapper;
         this.personMapper = personMapper;
@@ -64,6 +69,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         this.policyEngine = policyEngine;
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -77,12 +83,12 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     }
 
     @Override
-    public ReceiptVO receive4103Raw(String body) {
+    public ReceiptVO modify4102Raw(String body) {
         try {
             CancelSettlementDTO dto = objectMapper.readValue(body, CancelSettlementDTO.class);
-            return receive4103(dto, body);
+            return modify4102(dto, body);
         } catch (JsonProcessingException e) {
-            return parseFail("4103", e);
+            return parseFail("4102", e);
         }
     }
 
@@ -252,10 +258,10 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     }
 
     @Override
-    public ReceiptVO receive4103(CancelSettlementDTO dto, String rawPayload) {
+    public ReceiptVO modify4102(CancelSettlementDTO dto, String rawPayload) {
         String replyTime = LocalDateTime.now().format(DT);
         if (!StringUtils.hasText(dto.getOrigTradeNo())) {
-            return failCancel("撤销报文缺少被撤销单据 origTradeNo", dto, replyTime, rawPayload);
+            return failCancel("4102 清单状态修改缺少原清单流水 origTradeNo", dto, replyTime, rawPayload);
         }
 
         MisSettlement original = settlementMapper.selectOne(new LambdaQueryWrapper<MisSettlement>()
@@ -267,14 +273,14 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
 
         // 已撤销：幂等成功
         if (original.getStatus() != null && original.getStatus() == 2) {
-            return successReceipt4103(dto, original.getReceiptNo(), "原结算单已撤销，幂等返回", replyTime);
+            return successReceipt4102(dto, original.getReceiptNo(), "原清单已撤回，幂等返回", replyTime);
         }
 
         original.setStatus(2);
         original.setCancelTime(LocalDateTime.now());
         settlementMapper.updateById(original);
 
-        // 4103 撤销连带作废清单：否则台账撤销了、清单还在，对账会一直挂着「台账已撤销」
+        // 4102 撤回连带作废清单：否则台账撤了、清单还在，对账会一直挂着「台账已撤回」
         if (StringUtils.hasText(original.getSettlementNo())) {
             MisSettleList list = settleListMapper.selectOne(new LambdaQueryWrapper<MisSettleList>()
                     .eq(MisSettleList::getListNo, original.getSettlementNo())
@@ -290,8 +296,8 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         // 4101 报盘单 account_deduct=0，天然跳过。
         refundAccountOnRevoke(original);
 
-        saveMessage("4103", dto.getTradeNo(), dto.getOrigTradeNo(), 1, original.getReceiptNo(), null, rawPayload);
-        return successReceipt4103(dto, original.getReceiptNo(), "医保结算经办平台已撤销该笔结算并冲正", replyTime);
+        saveMessage("4102", dto.getTradeNo(), dto.getOrigTradeNo(), 1, original.getReceiptNo(), null, rawPayload);
+        return successReceipt4102(dto, original.getReceiptNo(), "医保结算经办平台已撤回该张清单并冲正", replyTime);
     }
 
     /** 撤销冲正连带退个账：按 account_deduct 原额退回参保人（先按医保卡号找人，退化为身份证）。 */
@@ -318,6 +324,163 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         log.info("[4103冲正] 个账退回 ¥{}，参保人 {} 余额 {} → {}（tradeNo={}）",
                 deduct.toPlainString(), person.getName(), before.toPlainString(),
                 person.getAccountBalance().toPlainString(), original.getTradeNo());
+    }
+
+    // ================================================================
+    // 41xx 查询域：4103 清单详情、4104 质控结果、4105 数量统计
+    // 这三支只读，HIS 与经办端都会调，不写资金
+    // ================================================================
+
+    @Override
+    public Map<String, Object> query4103(String body) {
+        Map<String, Object> in = readInput(body);
+        String listNo = str(in, "list_no", "listNo");
+        String billNo = str(in, "bill_no", "billNo");
+        String certno = str(in, "certno", "id_card");
+        String psnName = str(in, "psn_name", "patientName");
+        String begin = str(in, "begn_date", "beginDate");
+        String end = str(in, "end_date", "endDate");
+
+        StringBuilder sql = new StringBuilder("SELECT * FROM mis_settle_list WHERE 1=1");
+        List<Object> args = new ArrayList<>();
+        if (StringUtils.hasText(listNo)) {
+            sql.append(" AND list_no = ?");
+            args.add(listNo);
+        }
+        if (StringUtils.hasText(billNo)) {
+            sql.append(" AND bill_no = ?");
+            args.add(billNo);
+        }
+        if (StringUtils.hasText(psnName)) {
+            sql.append(" AND patient_name LIKE ?");
+            args.add("%" + psnName + "%");
+        }
+        if (StringUtils.hasText(certno)) {
+            // 清单只存掩码身份证，按前 6 后 4 比对
+            String mask = certno.length() >= 10
+                    ? certno.substring(0, 6) + "********" + certno.substring(certno.length() - 4) : certno;
+            sql.append(" AND id_card_mask = ?");
+            args.add(mask);
+        }
+        if (StringUtils.hasText(begin)) {
+            sql.append(" AND DATE(upload_time) >= ?");
+            args.add(begin);
+        }
+        if (StringUtils.hasText(end)) {
+            sql.append(" AND DATE(upload_time) <= ?");
+            args.add(end);
+        }
+        sql.append(" ORDER BY id DESC LIMIT 200");
+        List<Map<String, Object>> lists = jdbcTemplate.queryForList(sql.toString(), args.toArray());
+
+        Map<String, Object> out = ok("4103");
+        out.put("list_count", lists.size());
+        out.put("setlinfo", lists);
+        return out;
+    }
+
+    @Override
+    public Map<String, Object> quality4104(String body) {
+        Map<String, Object> in = readInput(body);
+        String billNo = str(in, "bill_no", "billNo");
+        String listNo = str(in, "list_no", "listNo");
+        if (!StringUtils.hasText(billNo) && !StringUtils.hasText(listNo)) {
+            return fail("4104", "缺少 bill_no / list_no");
+        }
+        List<Map<String, Object>> rows = jdbcTemplate.queryForList(
+                "SELECT bill_no, item_name, yb_code, rule_code, rule_name, rule_type, severity,"
+                        + " field_name, origin_value, quality_desc, deduct_amount, handle_status, check_time"
+                        + " FROM mif_quality_result WHERE bill_no = ? OR bill_no = ? ORDER BY id",
+                StringUtils.hasText(billNo) ? billNo : listNo,
+                StringUtils.hasText(listNo) ? listNo : billNo);
+        BigDecimal deduct = rows.stream()
+                .map(r -> (BigDecimal) r.get("deduct_amount"))
+                .filter(java.util.Objects::nonNull)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Map<String, Object> out = ok("4104");
+        out.put("qc_cnt", rows.size());
+        out.put("deduct_amount", scale(deduct));
+        out.put("qc_result", rows);
+        return out;
+    }
+
+    @Override
+    public Map<String, Object> count4105(String body) {
+        Map<String, Object> in = readInput(body);
+        String begin = str(in, "begn_date", "beginDate");
+        String end = str(in, "end_date", "endDate");
+        String medinsCode = str(in, "fixmedins_code", "medinsCode");
+        StringBuilder sql = new StringBuilder(
+                "SELECT check_status, COUNT(*) AS cnt, SUM(total_amount) AS total_amount,"
+                        + " SUM(insurance_pay) AS insurance_pay FROM mis_settle_list WHERE 1=1");
+        List<Object> args = new ArrayList<>();
+        if (StringUtils.hasText(medinsCode)) {
+            sql.append(" AND medins_code = ?");
+            args.add(medinsCode);
+        }
+        if (StringUtils.hasText(begin)) {
+            sql.append(" AND DATE(upload_time) >= ?");
+            args.add(begin);
+        }
+        if (StringUtils.hasText(end)) {
+            sql.append(" AND DATE(upload_time) <= ?");
+            args.add(end);
+        }
+        sql.append(" GROUP BY check_status");
+        List<Map<String, Object>> groups = jdbcTemplate.queryForList(sql.toString(), args.toArray());
+        int total = groups.stream().mapToInt(g -> ((Number) g.get("cnt")).intValue()).sum();
+        Map<String, Object> out = ok("4105");
+        out.put("sum_cnt", total);
+        out.put("detail", groups);
+        return out;
+    }
+
+    /** 报文入参：兼容 HIS 直传 data 与前置机 {infno,input} 两种形态 */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> readInput(String body) {
+        if (!StringUtils.hasText(body)) {
+            return Map.of();
+        }
+        try {
+            Map<String, Object> root = objectMapper.readValue(body, Map.class);
+            Object input = root.get("input");
+            if (input instanceof Map<?, ?> m) {
+                return (Map<String, Object>) m;
+            }
+            Object data = root.get("data");
+            if (data instanceof Map<?, ?> m) {
+                return (Map<String, Object>) m;
+            }
+            return root;
+        } catch (JsonProcessingException e) {
+            return Map.of();
+        }
+    }
+
+    private static String str(Map<String, Object> m, String... keys) {
+        for (String k : keys) {
+            Object v = m.get(k);
+            if (v != null && StringUtils.hasText(String.valueOf(v))) {
+                return String.valueOf(v);
+            }
+        }
+        return null;
+    }
+
+    private Map<String, Object> ok(String msgType) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("infcode", 0);
+        out.put("errMsg", "");
+        out.put("msgType", msgType);
+        return out;
+    }
+
+    private Map<String, Object> fail(String msgType, String errMsg) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("infcode", -1);
+        out.put("errMsg", errMsg);
+        out.put("msgType", msgType);
+        return out;
     }
 
     @Override
@@ -430,12 +593,12 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         return vo;
     }
 
-    private ReceiptVO successReceipt4103(CancelSettlementDTO dto, String receiptNo, String note, String replyTime) {
+    private ReceiptVO successReceipt4102(CancelSettlementDTO dto, String receiptNo, String note, String replyTime) {
         ReceiptVO vo = new ReceiptVO();
         vo.setInfcode(0);
         vo.setWarnMsg("");
         vo.setErrMsg("");
-        vo.setMsgType("4103");
+        vo.setMsgType("4102");
         vo.setTradeNo(dto.getTradeNo());
         vo.setReceiptNo(receiptNo);
         vo.setSettlementNo(dto.getSettlementNo());
@@ -457,11 +620,11 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     }
 
     private ReceiptVO failCancel(String errMsg, CancelSettlementDTO dto, String replyTime, String rawPayload) {
-        saveMessage("4103", dto.getTradeNo(), dto.getOrigTradeNo(), 0, null, errMsg, rawPayload);
+        saveMessage("4102", dto.getTradeNo(), dto.getOrigTradeNo(), 0, null, errMsg, rawPayload);
         ReceiptVO vo = new ReceiptVO();
         vo.setInfcode(-1);
         vo.setErrMsg(errMsg);
-        vo.setMsgType("4103");
+        vo.setMsgType("4102");
         vo.setTradeNo(dto.getTradeNo());
         vo.setSettlementNo(dto.getSettlementNo());
         vo.setReplyTime(replyTime);
