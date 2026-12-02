@@ -29,10 +29,10 @@ public interface SettlementGatewayService {
     /** 拉取账期内“对方账”（仅有效未撤销） */
     List<DayBillItemVO> dayBill(String billDate);
 
-    /** 管理端：平台侧结算单分页（可按患者姓名/结算单号/账单号/交易流水过滤） */
+    /** 管理端：平台侧结算单分页（可按患者姓名/结算单号/账单号/交易流水/定点机构过滤） */
     PageVO<SettlementVO> settlementPage(String month, Integer status, String patientName,
                                         String settlementNo, String billNo, String tradeNo,
-                                        int pageNum, int pageSize);
+                                        String fixMedinsCode, int pageNum, int pageSize);
 
     /** 管理端：平台侧结算单明细（含 2304 原始报文） */
     SettlementVO getById(Long id);

@@ -10,6 +10,18 @@
             <el-input v-model="q.billNo" placeholder="结算单号" clearable @keyup.enter="search" />
           </div>
           <div class="q-item">
+            <el-input v-model="q.medinsCode" placeholder="定点机构编码" clearable @keyup.enter="search" />
+          </div>
+          <div class="q-item">
+            <el-date-picker
+              v-model="q.dateRange"
+              type="daterange"
+              value-format="YYYY-MM-DD"
+              start-placeholder="上传起日"
+              end-placeholder="上传止日"
+              style="width:100%" />
+          </div>
+          <div class="q-item">
             <el-select v-model="q.insuranceType" placeholder="险种" clearable style="width:100%">
               <el-option label="职工医保" value="职工医保" />
               <el-option label="居民医保" value="居民医保" />
@@ -100,7 +112,10 @@ const router = useRouter()
 const rows = ref([])
 const total = ref(0)
 const loading = ref(false)
-const q = reactive({ keyword: '', billNo: '', insuranceType: '', encounterType: '', checkStatus: null, page: 1, size: 20 })
+const q = reactive({
+  keyword: '', billNo: '', medinsCode: '', dateRange: [],
+  insuranceType: '', encounterType: '', checkStatus: null, page: 1, size: 20,
+})
 
 function fmt(n) {
   return (n ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -110,7 +125,20 @@ function checkTag(s) { return { 0: 'info', 1: 'success', 2: 'danger', 3: 'warnin
 
 async function load() {
   loading.value = true
-  const res = await listSettleLists({ ...q })
+  // 日期区间是 UI 上的一个控件，拆成后端的 startDate / endDate 两个参数
+  const params = {
+    keyword: q.keyword,
+    billNo: q.billNo,
+    medinsCode: q.medinsCode,
+    insuranceType: q.insuranceType,
+    encounterType: q.encounterType,
+    checkStatus: q.checkStatus,
+    startDate: q.dateRange?.[0] || '',
+    endDate: q.dateRange?.[1] || '',
+    page: q.page,
+    size: q.size,
+  }
+  const res = await listSettleLists(params)
   rows.value = res.data?.list || []
   total.value = res.data?.total || 0
   loading.value = false
@@ -122,7 +150,7 @@ function search() {
 }
 
 function reset() {
-  Object.assign(q, { keyword: '', billNo: '', insuranceType: '', encounterType: '', checkStatus: null })
+  Object.assign(q, { keyword: '', billNo: '', medinsCode: '', dateRange: [], insuranceType: '', encounterType: '', checkStatus: null })
   search()
 }
 
@@ -149,9 +177,13 @@ async function doCheck(row, status) {
 }
 
 onMounted(() => {
-  if (route.query.bizNo) {
-    q.billNo = String(route.query.bizNo)
-  }
+  // 统计报表下钻带入的条件：结算单号 / 机构 / 日期区间 / 险种 / 就诊类型
+  const rq = route.query
+  if (rq.bizNo) q.billNo = String(rq.bizNo)
+  if (rq.medinsCode) q.medinsCode = String(rq.medinsCode)
+  if (rq.insuranceType) q.insuranceType = String(rq.insuranceType)
+  if (rq.encounterType) q.encounterType = String(rq.encounterType)
+  if (rq.startDate && rq.endDate) q.dateRange = [String(rq.startDate), String(rq.endDate)]
   load()
 })
 </script>

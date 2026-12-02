@@ -6,14 +6,14 @@ import request, { cleanParams } from './request'
 
 const idBody = (id) => ({ id: String(id) })
 
-// ---------------- 经办工作台 ----------------
+// ---------------- 工作台 ----------------
 export function dashboardSummary() {
   return request.get('/workbench/summary')
 }
 
 // ---------------- 统计报表 ----------------
-export function statsData() {
-  return request.get('/workbench/stats')
+export function statsData(config) {
+  return request.get('/workbench/stats', { ...config })
 }
 
 // ---------------- 结算单 ----------------

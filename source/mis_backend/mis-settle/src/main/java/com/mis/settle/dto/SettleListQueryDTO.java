@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
+import java.time.LocalDate;
 
 /**
  * 结算清单查询条件
@@ -36,4 +37,10 @@ public class SettleListQueryDTO extends BizPageParam implements Serializable {
 
     /** 上传批次号 */
     private String uploadBatchNo;
+
+    /** 上传开始日期（含，统计报表按日下钻用） */
+    private LocalDate startDate;
+
+    /** 上传结束日期（含） */
+    private LocalDate endDate;
 }

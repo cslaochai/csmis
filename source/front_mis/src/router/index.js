@@ -17,7 +17,7 @@ const routes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/DashboardView.vue'),
-        meta: { title: '经办工作台' },
+        meta: { title: '工作台' },
       },
       {
         path: 'settlement/bill',
@@ -127,6 +127,18 @@ const routes = [
         name: 'SuperviseRule',
         component: () => import('@/views/supervise/RuleView.vue'),
         meta: { title: '规则配置' },
+      },
+      {
+        path: 'supervise/workorder',
+        name: 'SuperviseWorkorder',
+        component: () => import('@/views/supervise/WorkorderView.vue'),
+        meta: { title: '监管工单' },
+      },
+      {
+        path: 'supervise/rule-center',
+        name: 'SuperviseRuleCenter',
+        component: () => import('@/views/supervise/RuleCenterView.vue'),
+        meta: { title: '规则中心' },
       },
       {
         path: 'supervise/suspicion',

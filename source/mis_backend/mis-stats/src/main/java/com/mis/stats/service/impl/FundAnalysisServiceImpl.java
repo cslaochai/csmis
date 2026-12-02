@@ -219,14 +219,7 @@ public class FundAnalysisServiceImpl implements FundAnalysisService {
         }
         for (MisSettlement s : settlementsIn(start, end)) {
             String code = nz(s.getFixMedinsCode());
-            OrgRankVO o = map.computeIfAbsent(code, k -> {
-                OrgRankVO v = new OrgRankVO();
-                v.setMedinsCode(k);
-                v.setMedinsName(nameByCode.getOrDefault(k, "未签约机构(" + k + ")"));
-                v.setDeductAmount(BigDecimal.ZERO);
-                v.setDeductCount(0);
-                return v;
-            });
+            OrgRankVO o = map.computeIfAbsent(code, k -> newOrg(k, nameByCode.getOrDefault(k, "未签约机构(" + k + ")")));
             o.setSettleCount(o.getSettleCount() + 1);
             o.setTotalAmount(o.getTotalAmount().add(nz(s.getTotalAmount())));
             o.setInsurancePay(o.getInsurancePay().add(nz(s.getInsurancePay())));
@@ -237,14 +230,8 @@ public class FundAnalysisServiceImpl implements FundAnalysisService {
             if (code.isBlank()) {
                 continue;
             }
-            OrgRankVO o = map.computeIfAbsent(code, k -> {
-                OrgRankVO v = new OrgRankVO();
-                v.setMedinsCode(k);
-                v.setMedinsName(nameByCode.getOrDefault(k, r.getTargetOrgName() != null ? r.getTargetOrgName() : k));
-                v.setDeductAmount(BigDecimal.ZERO);
-                v.setDeductCount(0);
-                return v;
-            });
+            OrgRankVO o = map.computeIfAbsent(code, k -> newOrg(k,
+                    nameByCode.getOrDefault(k, r.getTargetOrgName() != null ? r.getTargetOrgName() : k)));
             o.setDeductAmount(o.getDeductAmount().add(nz(r.getRecoverAmount())));
             o.setDeductCount(o.getDeductCount() + 1);
         }
@@ -492,6 +479,19 @@ public class FundAnalysisServiceImpl implements FundAnalysisService {
     }
 
     // ------------------------------------------------------------------ 内部
+
+    /** 机构排名行：所有数值字段先置零，避免「累加时字段为 null」的 NPE */
+    private OrgRankVO newOrg(String code, String name) {
+        OrgRankVO v = new OrgRankVO();
+        v.setMedinsCode(code);
+        v.setMedinsName(name);
+        v.setSettleCount(0);
+        v.setTotalAmount(BigDecimal.ZERO);
+        v.setInsurancePay(BigDecimal.ZERO);
+        v.setDeductAmount(BigDecimal.ZERO);
+        v.setDeductCount(0);
+        return v;
+    }
 
     private List<MisBill> billsIn(LocalDate start, LocalDate end) {
         return billMapper.selectList(new LambdaQueryWrapper<MisBill>()

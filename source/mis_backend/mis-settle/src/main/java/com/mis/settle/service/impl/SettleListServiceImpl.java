@@ -64,6 +64,12 @@ public class SettleListServiceImpl implements SettleListService, SettleListCheck
         if (StringUtils.hasText(q.getUploadBatchNo())) {
             w.eq(MisSettleList::getUploadBatchNo, q.getUploadBatchNo());
         }
+        if (q.getStartDate() != null) {
+            w.ge(MisSettleList::getUploadTime, q.getStartDate().atStartOfDay());
+        }
+        if (q.getEndDate() != null) {
+            w.lt(MisSettleList::getUploadTime, q.getEndDate().plusDays(1).atStartOfDay());
+        }
         if (StringUtils.hasText(q.getKeyword())) {
             String k = q.getKeyword();
             w.and(x -> x.like(MisSettleList::getListNo, k)

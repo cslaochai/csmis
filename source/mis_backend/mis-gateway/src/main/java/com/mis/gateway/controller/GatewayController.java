@@ -82,9 +82,11 @@ public class GatewayController {
                                                           @RequestParam(required = false) String settlementNo,
                                                           @RequestParam(required = false) String billNo,
                                                           @RequestParam(required = false) String tradeNo,
+                                                          @RequestParam(required = false) String fixMedinsCode,
                                                           @RequestParam(defaultValue = "1") int pageNum,
                                                           @RequestParam(defaultValue = "10") int pageSize) {
-        return Result.success(gatewayService.settlementPage(month, status, patientName, settlementNo, billNo, tradeNo, pageNum, pageSize));
+        return Result.success(gatewayService.settlementPage(month, status, patientName, settlementNo, billNo,
+                tradeNo, fixMedinsCode, pageNum, pageSize));
     }
 
     /** 管理端：平台侧结算单明细（含 2304 原始报文） */

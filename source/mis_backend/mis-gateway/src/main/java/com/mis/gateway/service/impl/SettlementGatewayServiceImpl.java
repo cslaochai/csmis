@@ -277,7 +277,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     @Override
     public PageVO<SettlementVO> settlementPage(String month, Integer status, String patientName,
                                               String settlementNo, String billNo, String tradeNo,
-                                              int pageNum, int pageSize) {
+                                              String fixMedinsCode, int pageNum, int pageSize) {
         LambdaQueryWrapper<MisSettlement> wrapper = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(month)) {
             LocalDate start = LocalDate.parse(month + "-01");
@@ -289,6 +289,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         wrapper.like(StringUtils.hasText(settlementNo), MisSettlement::getSettlementNo, settlementNo);
         wrapper.like(StringUtils.hasText(billNo), MisSettlement::getBillNo, billNo);
         wrapper.like(StringUtils.hasText(tradeNo), MisSettlement::getTradeNo, tradeNo);
+        wrapper.eq(StringUtils.hasText(fixMedinsCode), MisSettlement::getFixMedinsCode, fixMedinsCode);
         wrapper.orderByDesc(MisSettlement::getId);
         Page<MisSettlement> page = settlementMapper.selectPage(new Page<>(pageNum, pageSize), wrapper);
         // 列表不带原始报文，明细接口再返回，避免分页体积过大

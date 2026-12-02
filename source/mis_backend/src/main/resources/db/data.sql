@@ -644,3 +644,70 @@ INSERT INTO sys_dict_data (id,dict_type,dict_label,dict_value,dict_sort,is_defau
 SELECT 5338,'sys_gender','未知','9',3,0,1,1 FROM DUAL
  WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='sys_gender' AND d.dict_value='9');
 
+
+-- =====================================================================
+-- 菜单 v4：三大业务域收敛（与 scripts/menu_v4_domain_merge.sql 一致，幂等）
+-- 门户 / 医保结算经办 / 医保基金监管 + 系统管理独立；参保、定点目录、财务并入经办
+-- =====================================================================
+
+-- 1) 顶级域：定名、排序、启用
+UPDATE sys_menu SET menu_name='门户',         sort_order=5,  status=1, is_visible=1 WHERE id=1004;
+UPDATE sys_menu SET menu_name='医保结算经办', sort_order=10, status=1, is_visible=1, menu_type=1, permission=NULL WHERE id=2;
+UPDATE sys_menu SET menu_name='医保基金监管', sort_order=20, status=1, is_visible=1 WHERE id=13;
+UPDATE sys_menu SET menu_name='系统管理',     sort_order=90, status=1, is_visible=1 WHERE id=9;
+
+-- 2) 门户直属页面：去掉 400 中间分组，工作台 / 统计报表直接挂门户
+UPDATE sys_menu SET parent_id=1004, sort_order=1, menu_name='工作台'   WHERE id=1;
+UPDATE sys_menu SET parent_id=1004, sort_order=2, menu_name='统计报表' WHERE id=8;
+
+-- 3) 经办(2) 二级分组：改挂经办顶级，按业务流排序
+UPDATE sys_menu SET parent_id=2, sort_order=1, menu_name='参保与账户' WHERE id=300;
+UPDATE sys_menu SET parent_id=2, sort_order=2, menu_name='待遇与备案' WHERE id=301;
+UPDATE sys_menu SET parent_id=2, sort_order=3, menu_name='审核与结算' WHERE id=310;
+UPDATE sys_menu SET parent_id=2, sort_order=4, menu_name='清算与对账' WHERE id=311;
+UPDATE sys_menu SET parent_id=2, sort_order=5, menu_name='个人报销'   WHERE id=312;
+UPDATE sys_menu SET parent_id=2, sort_order=6, menu_name='定点与目录' WHERE id=320;
+UPDATE sys_menu SET parent_id=2, sort_order=7, menu_name='结算与拨付' WHERE id=330;
+
+-- 4) 页面归位：目录两条从 321 并入 320
+UPDATE sys_menu SET parent_id=320, sort_order=1, menu_name='定点协议管理'   WHERE id=10;
+UPDATE sys_menu SET parent_id=320, sort_order=2, menu_name='医保目录与对照' WHERE id=5;
+UPDATE sys_menu SET parent_id=320, sort_order=3, menu_name='目录分表'       WHERE id=151;
+
+-- 5) 停用撤销的旧顶级、被合并分组与门户中间分组
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (1000,1001,1002,321,400);
+
+-- 6) 授权清理：撤销旧顶级、被合并分组与门户中间分组的角色授权
+DELETE FROM sys_role_menu WHERE menu_id IN (1000,1001,1002,321,400);
+
+-- 7) 授权兜底：经办顶级与分组按角色补齐
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1180,1,2),(1181,1,300),(1182,1,301),(1183,1,310),(1184,1,311),(1185,1,312),(1186,1,320),(1187,1,330);
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1188,2,2),(1189,2,300),(1190,2,301),(1191,2,310),(1192,2,311),(1193,2,312),(1194,2,320),(1195,2,330);
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1196,3,2),(1197,3,310);
+
+-- =====================================================================
+-- 菜单 v5：监管工单统一入口（与 scripts/menu_v5_workorder.sql 一致，幂等）
+-- =====================================================================
+INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, path, component, menu_key, icon, permission) VALUES
+(146, '监管工单', 212, 1, 2, '/supervise/workorder', 'supervise/WorkorderView', 'supervise.workorder', 'Tickets', 'supervise:workorder:list');
+UPDATE sys_menu SET sort_order=2 WHERE id=133;
+UPDATE sys_menu SET sort_order=3 WHERE id=134;
+UPDATE sys_menu SET sort_order=4 WHERE id=135;
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1198,1,146),
+(1199,3,146);
+
+
+-- =====================================================================
+-- 菜单 v6：规则中心（与 scripts/menu_v6_rule_center.sql 一致，幂等）
+-- =====================================================================
+INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, path, component, menu_key, icon, permission) VALUES
+(147, '规则中心', 211, 1, 2, '/supervise/rule-center', 'supervise/RuleCenterView', 'supervise.rule.center', 'SetUp', 'supervise:rulecenter:list');
+UPDATE sys_menu SET sort_order=2 WHERE id=132;
+UPDATE sys_menu SET sort_order=3 WHERE id=136;
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1200,1,147),
+(1201,3,147);

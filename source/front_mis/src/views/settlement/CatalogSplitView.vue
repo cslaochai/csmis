@@ -114,7 +114,10 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { listCatalogSplit, catalogSplitStats } from '@/api/system'
+
+const route = useRoute()
 
 const rows = ref([])
 const total = ref(0)
@@ -156,6 +159,9 @@ function reset() {
 }
 
 onMounted(() => {
+  // 统计报表下钻带入：支付类别 / 目录类型
+  if (route.query.payClass) q.payClass = String(route.query.payClass)
+  if (route.query.catalogType) q.catalogType = String(route.query.catalogType)
   load()
   loadStats()
 })

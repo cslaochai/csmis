@@ -171,12 +171,14 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   monthlyPage, monthlyResult, monthlyDeclare, monthlyAudit, monthlyAllocate, monthlyYearSettle,
 } from '@/api/insurance'
 import { PAGE_SIZES } from '@/lib/pagination'
 
+const route = useRoute()
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)

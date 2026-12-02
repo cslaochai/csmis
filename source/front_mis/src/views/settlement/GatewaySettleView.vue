@@ -32,20 +32,6 @@
         <el-table-column prop="patientName" label="患者" width="80" />
         <el-table-column prop="insuranceType" label="参保类型" width="110" />
         <el-table-column prop="encounterType" label="类型" width="60" align="center" />
-        <el-table-column label="总费用" align="right" width="90">
-          <template #default="{ row }">{{ fmt(row.totalAmount) }}</template>
-        </el-table-column>
-        <el-table-column label="机构申报统筹" align="right" width="110">
-          <template #default="{ row }"><span class="text-[#7C3AED]">{{ fmt(row.insurancePay) }}</span></template>
-        </el-table-column>
-        <el-table-column label="平台核定统筹" align="right" width="110">
-          <template #default="{ row }">
-            <span :class="diff(row) ? 'text-[#DC2626] font-semibold' : 'text-[#059669]'">{{ fmt(row.poolConfirm) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="个人自付" align="right" width="90">
-          <template #default="{ row }"><span class="text-[#DC2626]">{{ fmt(row.selfPay) }}</span></template>
-        </el-table-column>
         <el-table-column prop="receiptNo" label="医保回执号" width="150" />
         <el-table-column prop="billDate" label="报盘日期" width="110" />
         <el-table-column label="状态" width="90" align="center">
