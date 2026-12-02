@@ -128,6 +128,8 @@ onMounted(() => {
     q.keyword = String(route.query.bizNo)
     q.status = ''
   }
+  // 统计报表「监管成效 · 待追回」下钻
+  if (route.query.status) q.status = String(route.query.status)
   load()
 })
 </script>

@@ -166,6 +166,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   fraudModelListPage, fraudModelUpsert, fraudModelStatus, fraudClueListPage, fraudClueRun, fraudClueHandle,
@@ -262,5 +263,11 @@ async function handleClue(row, status) {
   }
 }
 
-onMounted(() => { loadModel(); loadClue() })
+onMounted(() => {
+  // 统计报表「监管成效 · 反欺诈线索」下钻：按处置状态过滤
+  const rq = route.query
+  if (rq.cqStatus) cq.status = Number(rq.cqStatus)
+  loadModel()
+  loadClue()
+})
 </script>
