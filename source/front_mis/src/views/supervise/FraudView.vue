@@ -181,6 +181,7 @@ function fmt(n) {
 const models = ref([])
 const modelTotal = ref(0)
 const modelLoading = ref(false)
+const route = useRoute()
 const mq = reactive({ keyword: '', category: '', status: '', page: 1, size: 10 })
 
 async function loadModel() {

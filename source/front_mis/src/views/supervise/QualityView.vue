@@ -240,6 +240,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   qualityRuleListPage, qualityRuleUpsert, qualityRuleStatus,
@@ -248,6 +249,7 @@ import {
 import { PAGE_SIZES } from '@/lib/pagination'
 import { RULE_TYPES, SEVERITIES, HANDLE_STATUS, ruleTypeText, severityText, severityType, handleStatusText, handleStatusType } from './qualityMeta'
 
+const route = useRoute()
 const stats = ref({})
 const checking = ref(false)
 const saving = ref(false)
@@ -357,5 +359,13 @@ async function saveHandle() {
   } finally { saving.value = false }
 }
 
-onMounted(() => { loadRule(); loadResult(); loadStats() })
+onMounted(() => {
+  // 统计报表「监管成效 · 清单质控」下钻：按处理状态过滤质控结果
+  if (route.query.handleStatus !== undefined && route.query.handleStatus !== '') {
+    cq.handleStatus = Number(route.query.handleStatus)
+  }
+  loadRule()
+  loadResult()
+  loadStats()
+})
 </script>
