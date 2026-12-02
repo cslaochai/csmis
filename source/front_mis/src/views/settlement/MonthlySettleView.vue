@@ -258,7 +258,8 @@ async function load() {
 
 onMounted(() => {
   load()
-  selectedMonth.value = currentMonth()
+  // 统计报表下钻带入账期，未带则默认本月
+  selectedMonth.value = route.query.month ? String(route.query.month) : currentMonth()
   loadResult()
 })
 </script>

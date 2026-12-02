@@ -7,6 +7,7 @@
           <div class="q-item"><el-input v-model="q.patientName" placeholder="患者姓名" clearable /></div>
           <div class="q-item"><el-input v-model="q.billNo" placeholder="HIS账单号" clearable /></div>
           <div class="q-item"><el-input v-model="q.tradeNo" placeholder="交易流水号" clearable /></div>
+          <div class="q-item"><el-input v-model="q.fixMedinsCode" placeholder="定点机构编码" clearable /></div>
           <div class="q-item">
             <el-select v-model="q.status" placeholder="状态" clearable style="width:100%">
               <el-option label="已接收" :value="1" />
@@ -107,15 +108,17 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { listGatewaySettlements, getGatewaySettlement } from '@/api/insurance'
 import { PAGE_SIZES } from '@/lib/pagination'
 
+const route = useRoute()
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const q = reactive({
-  settlementNo: '', patientName: '', billNo: '', tradeNo: '',
+  settlementNo: '', patientName: '', billNo: '', tradeNo: '', fixMedinsCode: '',
   status: '', month: '', page: 1, size: 10,
 })
 
@@ -154,7 +157,7 @@ function search() {
   load()
 }
 function reset() {
-  q.settlementNo = q.patientName = q.billNo = q.tradeNo = q.status = q.month = ''
+  q.settlementNo = q.patientName = q.billNo = q.tradeNo = q.fixMedinsCode = q.status = q.month = ''
   q.page = 1
   load()
 }
@@ -170,5 +173,10 @@ async function openDetail(row) {
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  // 统计报表「机构排名」下钻带入机构编码（并默认只看已接收）
+  if (route.query.fixMedinsCode) q.fixMedinsCode = String(route.query.fixMedinsCode)
+  if (route.query.status) q.status = Number(route.query.status)
+  load()
+})
 </script>

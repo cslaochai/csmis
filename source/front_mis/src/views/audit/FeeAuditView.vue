@@ -136,6 +136,12 @@ onMounted(() => {
     q.keyword = String(route.query.bizNo)
     q.status = ''
   }
+  // 统计报表「监管成效」下钻：按审核状态过滤，并切到「全部」避免被默认待审核盖掉
+  if (route.query.batch === 'all') batch.value = 'all'
+  if (route.query.status) {
+    q.status = String(route.query.status)
+    batch.value = 'all'
+  }
   load()
 })
 </script>
