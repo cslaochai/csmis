@@ -36,7 +36,7 @@
           <el-radio-button :value="30">近 30 天</el-radio-button>
           <el-radio-button :value="90">近 90 天</el-radio-button>
         </el-radio-group>
-        <el-button size="small" class="ml-auto" @click="onClean">清理历史日志</el-button>
+        <el-button class="ml-auto" @click="onClean">清理历史日志</el-button>
       </div>
     </div>
 
@@ -72,8 +72,8 @@
           </div>
         </div>
         <div class="flex gap-2 mt-2">
-          <el-button type="primary" size="small" @click="search">查询</el-button>
-          <el-button size="small" @click="reset">重置</el-button>
+          <el-button type="primary" @click="search">查询</el-button>
+          <el-button @click="reset">重置</el-button>
         </div>
       </div>
     </div>

@@ -58,6 +58,11 @@
             <groupId>com.mis</groupId>
             <artifactId>mis-catalog</artifactId>
         </dependency>
+        <!-- 1101/2001 要读参保档案、异地备案与慢特病认定，直接复用参保域实体与 Mapper，不再复制一套 -->
+        <dependency>
+            <groupId>com.mis</groupId>
+            <artifactId>mis-insure</artifactId>
+        </dependency>
         <dependency>
             <groupId>cn.hutool</groupId>
             <artifactId>hutool-all</artifactId>

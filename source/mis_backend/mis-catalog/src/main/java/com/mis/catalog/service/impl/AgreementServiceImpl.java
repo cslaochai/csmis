@@ -99,6 +99,20 @@ public class AgreementServiceImpl implements AgreementService {
         return ActionVO.ok();
     }
 
+    @Override
+    public List<AgreementVO> medinsOptions(String keyword, Integer limit) {
+        int size = limit == null || limit < 1 || limit > 50 ? 20 : limit;
+        LambdaQueryWrapper<MisAgreement> w = new LambdaQueryWrapper<>();
+        w.eq(MisAgreement::getMedinsType, 1);
+        if (hasText(keyword)) {
+            String kw = keyword.trim();
+            w.and(x -> x.like(MisAgreement::getMedinsCode, kw)
+                    .or().like(MisAgreement::getMedinsName, kw));
+        }
+        w.last("limit " + size);
+        return agreementMapper.selectList(w).stream().map(this::toVO).collect(Collectors.toList());
+    }
+
     private AgreementVO toVO(MisAgreement a) {
         AgreementVO vo = new AgreementVO();
         BeanUtils.copyProperties(a, vo);

@@ -15,6 +15,7 @@ import com.mis.settle.mapper.MisMonthlyDeductMapper;
 import com.mis.settle.mapper.MisMonthlyMapper;
 import com.mis.domain.mapper.MisSettlementMapper;
 import com.mis.settle.service.MonthlyService;
+import com.mis.settle.service.ReconService;
 import com.mis.settle.vo.AllocationVO;
 import com.mis.settle.vo.MonthlyDeductVO;
 import com.mis.settle.vo.MonthlyResultVO;
@@ -38,6 +39,7 @@ public class MonthlyServiceImpl implements MonthlyService {
     private final MisMonthlyDeductMapper deductMapper;
     private final JinbAllocationMapper allocationMapper;
     private final MisSettlementMapper settlementMapper;
+    private final ReconService reconService;
     private final PolicyEngine policyEngine;
     private final MisProperties properties;
 
@@ -45,12 +47,14 @@ public class MonthlyServiceImpl implements MonthlyService {
                               MisMonthlyDeductMapper deductMapper,
                               JinbAllocationMapper allocationMapper,
                               MisSettlementMapper settlementMapper,
+                              ReconService reconService,
                               PolicyEngine policyEngine,
                               MisProperties properties) {
         this.monthlyMapper = monthlyMapper;
         this.deductMapper = deductMapper;
         this.allocationMapper = allocationMapper;
         this.settlementMapper = settlementMapper;
+        this.reconService = reconService;
         this.policyEngine = policyEngine;
         this.properties = properties;
     }
@@ -61,6 +65,15 @@ public class MonthlyServiceImpl implements MonthlyService {
         YearMonth ym = YearMonth.parse(month);
         LocalDate start = ym.atDay(1);
         LocalDate end = ym.atEndOfMonth();
+
+        // 申报前置门禁（即时结算经办规程第十六、十七条）：账期必须先完成对账，且差异已确认
+        String reconState = reconService.state(month);
+        if ("待对账".equals(reconState)) {
+            throw new BusinessException(month + " 结算对账尚未执行（或账期数据已变动），请先在「结算对账」执行对账校验后再申报");
+        }
+        if (!"已对账".equals(reconState)) {
+            throw new BusinessException(month + " 结算对账存在未确认差异，请先在「结算对账」完成差异确认后再申报");
+        }
 
         List<MisSettlement> settlements = validSettlements(start, end);
         int count = settlements.size();

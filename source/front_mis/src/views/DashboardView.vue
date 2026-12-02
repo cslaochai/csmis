@@ -43,7 +43,7 @@
             <el-button type="warning" link @click="go('/audit/fee')">{{ summary.todo.audit }} 条 ›</el-button>
           </div>
           <div class="flex items-center justify-between p-3 rounded-lg bg-[#FCE7F3]">
-            <div><div class="text-[13px] font-medium">待清算对账</div><div class="text-[11px] text-gray-500">与医保中心</div></div>
+            <div><div class="text-[13px] font-medium">待结算对账</div><div class="text-[11px] text-gray-500">与医保中心</div></div>
             <el-button type="danger" link @click="go('/reconciliation')">{{ summary.todo.reconcile }} 期 ›</el-button>
           </div>
           <div class="flex items-center justify-between p-3 rounded-lg bg-gray-50">

@@ -89,25 +89,30 @@ export function upsertFiling(data) {
 export function revokeFiling(id) {
   return request.post('/filing/revoke', idBody(id))
 }
+/** 定点医疗机构下拉（就医医院选填源） */
+export function medinsOptions(params) {
+  return request.get('/agreement/medinsOptions', { params: cleanParams(params) })
+}
 
-// ---------------- 清算对账 ----------------
+// ---------------- 结算对账（申报前置校验） ----------------
 export function listReconciliation(params) {
   return request.get('/recon/listPage', { params: cleanParams(params) })
 }
+/** 执行账期对账校验（3201 对总账口径；账期未建档时自动建） */
 export function doReconcile(period) {
   return request.post('/recon/doReconcile', { period })
 }
-/** 对明细账：逐笔比对平台台账与机构清单 */
+/** 对明细账：逐笔配对结果（3202 口径） */
 export function reconDetail(period) {
   return request.get('/recon/detail', { params: { period } })
 }
-/** 差异核实完毕，确认账期 */
+/** 差异核实结论落库，账期置为已对账 */
 export function confirmDiff(period, remark) {
   return request.post('/recon/confirmDiff', null, { params: cleanParams({ period, remark }) })
 }
-/** 按平台台账补建缺失清单（机构补传 4101A） */
-export function backfillLists(period) {
-  return request.post('/recon/backfillLists', { period })
+/** 催报清单：台账有、清单无的单据（只提示，不代机构造清单） */
+export function missingLists(period) {
+  return request.get('/recon/missingLists', { params: { period } })
 }
 
 // ---------------- 费用合规性审核 ----------------

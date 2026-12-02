@@ -6,7 +6,15 @@ INSERT IGNORE INTO mis_insured_person
 ('430102198505056789', '430100002', '李四', '女', '3', 1, 0.00,    '长沙市'),
 ('430102197012121234', '430100003', '王五', '男', '2', 1, 1500.00, '长沙市'),
 ('430121200006069999', '430100004', '赵六', '女', '3', 1, 0.00,    '长沙市'),
-('43010219660606001X', '430100005', '孙七', '男', '2', 0, 80.00,  '长沙市');
+('43010219660606001X', '430100005', '孙七', '男', '2', 0, 80.00,  '长沙市'),
+-- 异地参保（株洲）：1101 回 out_area_flag=1，2001 靠 mis_filing 的生效备案才给待遇
+('430202199203034567', '430200001', '周八', '男', '3', 1, 0.00,    '株洲市');
+
+-- 异地就医备案铺底（与周八对应：已备案且在有效期内，1101 判异地、2001 判待遇成立）
+INSERT IGNORE INTO mis_filing
+(id, name, id_card_mask, certno, insurance_area, hospital, reason, from_area, valid_start, valid_end, status, apply_time) VALUES
+(9001, '周八', '430202********4567', '430202199203034567', '株洲市', '长沙市第一医院', '异地长期居住', '长沙市', '2026-01-01', '2026-12-31', '已备案', '2025-12-20'),
+(9002, '吴九', '430302********1122', NULL, '湘潭市', '长沙市第一医院', '异地转诊', '长沙市', '2026-01-01', '2026-03-31', '已失效', '2025-12-28');
 
 -- =====================================================================
 -- 系统基础铺底（仿 HIS 02-铺底基础数据）：科室 / 角色 / 菜单 / 角色菜单 / 员工 / 岗位 / 字典 / 配置
@@ -83,7 +91,7 @@ INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, pa
 (150, '结算清单', 201, 50, 2, '/settle/list', 'settlement/SettleListView', 'settle.list', 'Tickets', 'settle:list:list'),
 (25, '月度结算管理', 201, 25, 2, '/settlement/monthly', 'settlement/MonthlySettleView', 'settle.monthly', 'Calendar', 'settle:monthly:list'),
 (26, '日拨付管理', 201, 26, 2, '/settlement/daily', 'settlement/DailyAllocView', 'settle.daily', 'Wallet', 'settle:daily:list'),
-(7, '清算对账', 201, 7, 2, '/reconciliation', 'reconciliation/ReconciliationView', 'recon', 'DataAnalysis', 'recon:list'),
+(7, '结算对账', 201, 7, 2, '/reconciliation', 'reconciliation/ReconciliationView', 'recon', 'DataAnalysis', 'recon:list'),
 (31, '参保人管理', 202, 31, 2, '/insured/person', 'insured/InsuredPersonView', 'insured.person', 'UserFilled', 'insured:person:list'),
 (32, '转移接续/账户/慢特病', 202, 32, 2, '/insured/service', 'insured/InsureServiceView', 'insured.service', 'Switch', 'insured:service:list'),
 (4, '费用审核', 203, 4, 2, '/audit/fee', 'audit/FeeAuditView', 'audit.fee', 'Stamp', 'audit:fee:list'),
@@ -282,7 +290,9 @@ INSERT IGNORE INTO mis_account_txn (id, txn_no, id_card, person_name, txn_type, 
 INSERT IGNORE INTO mis_chronic (id, record_no, person_name, id_card, insurance_no, disease_code, disease_name, disease_level, apply_date, doctor, hospital, status, valid_from, valid_to, reviewer, review_opinion) VALUES
 (1, 'MB202610010001', '王秀英', '430103198203154321', 'YB43010300123', 'MB-T2DM', '2型糖尿病', 2, '2026-10-15', '张建国', '长沙市麓康医院', 2, '2026-11-01', '2027-10-31', '审核员B', '符合门诊慢特病病种目录及认定标准，同意享受门诊慢特病待遇'),
 (2, 'MB202610010002', '李明',   '430105199205183322', 'YB43010500987', 'MB-CKD',  '慢性肾脏病', 2, '2026-10-26', '李秀英', '湘江社区卫生服务中心', 1, NULL, NULL, NULL, NULL),
-(3, 'MB202610010003', '周强',   '430106197703224411', 'YB43010600321', 'MB-SP',   '精神分裂症', 1, '2026-10-08', '王伟',   '康民大药房', 3, NULL, NULL, '审核员B', '所提供病历资料不完整，暂不符合门诊特殊病种认定条件，予以退回');
+(3, 'MB202610010003', '周强',   '430106197703224411', 'YB43010600321', 'MB-SP',   '精神分裂症', 1, '2026-10-08', '王伟',   '康民大药房', 3, NULL, NULL, '审核员B', '所提供病历资料不完整，暂不符合门诊特殊病种认定条件，予以退回'),
+-- 参保库铺底人员张三的门诊慢特病认定：2001（med_type=14）据此判「享受慢特病待遇」
+(4, 'MB202610010004', '张三',   '430102199001011234', '430100001', 'MB-T2DM', '2型糖尿病', 2, '2026-10-20', '张建国', '长沙市第一医院', 2, '2026-11-01', '2027-10-31', '审核员B', '符合门诊慢特病病种目录及认定标准，同意享受门诊慢特病待遇');
 
 -- 双随机抽查任务铺底
 INSERT IGNORE INTO mif_random_task (id, task_no, task_name, check_type, plan_count, plan_checker_count, status, dept_name, remark) VALUES
@@ -418,6 +428,13 @@ INSERT IGNORE INTO mis_drug_catalog (id, drug_code, drug_name, generic_name, dos
 (5, 'YP0005', '布洛芬缓释胶囊', '布洛芬', '缓释胶囊', '0.3g*20粒', 'QY004', 'X000000005', '甲', 0.0000, 0.8500, 21.40, '盒', 1),
 (6, 'YP0006', '连花清瘟胶囊', '连花清瘟', '胶囊', '0.35g*24粒', 'QY003', 'Z000000001', '乙', 0.1000, 0.8000, 29.90, '盒', 1);
 
+-- 结算经办：平台台账（2304 报盘接收后落库）。与下面两张清单同账单号，供对账演示：
+-- 9001/9002 台账与清单申报金额一致；9003 台账有、清单缺（演示「缺清单 → 催报 → 差异确认」）
+INSERT IGNORE INTO mis_settlement (id, trade_no, settlement_no, fix_medins_code, bill_no, encounter_type, patient_name, id_card, insurance_no, insurance_type, total_amount, insurance_pay, personal_pay, self_pay, pool_confirm, account_deduct, status, bill_date, receipt_no) VALUES
+(9001, '23042026110100000001', 'JS20261101000001', 'H4301000001', 'YL20261101000001', '门诊', '李建国', '430102********3456', '430102199001011234', '职工医保', 268.00, 181.20, 0.00, 86.80, 181.20, 0.00, 1, '2026-11-01', 'HZ20261101000001'),
+(9002, '23042026110100000002', 'JS20261101000002', 'H4301000001', 'YL20261101000002', '门诊', '王秀英', '430103********4321', '430103198505056789', '居民医保', 152.50, 0.00, 0.00, 152.50, 0.00, 0.00, 1, '2026-11-01', 'HZ20261101000002'),
+(9003, '23042026112000000001', 'JS20261120000001', 'H4301000001', 'YL20261120000001', '住院', '张伟', '430104********7890', '430104197012121234', '职工医保', 6800.00, 3200.00, 0.00, 3600.00, 2720.00, 0.00, 1, '2026-11-20', 'HZ20261120000001');
+
 -- 结算经办：结算清单（由经办结算单派生的清单主表）
 INSERT IGNORE INTO mis_settle_list (id, list_no, bill_id, bill_no, medins_code, medins_name, patient_name, id_card_mask, insurance_type, encounter_type, item_count, total_amount, insurance_pay, list_version, upload_batch_no, check_status, upload_time) VALUES
 (1, 'QL20261101000001', 1, 'YL20261101000001', 'H4301000001', '长沙市麓康医院', '李建国', '430102********3456', '职工医保', '门诊', 5, 268.00, 181.20, '1.0', 'PC20261101001', 0, '2026-11-01 08:20:00'),
@@ -532,7 +549,7 @@ UPDATE sys_menu SET parent_id=310, sort_order=1, menu_name='医保结算清单' 
 UPDATE sys_menu SET parent_id=310, sort_order=2, menu_name='结算单据'             WHERE id=23;
 UPDATE sys_menu SET parent_id=310, sort_order=3, menu_name='费用审核'             WHERE id=4;
 UPDATE sys_menu SET parent_id=310, sort_order=4, menu_name='报盘与接口台账'       WHERE id=24;
-UPDATE sys_menu SET parent_id=311, sort_order=1, menu_name='清算对账'             WHERE id=7;
+UPDATE sys_menu SET parent_id=311, sort_order=1, menu_name='结算对账'             WHERE id=7;
 UPDATE sys_menu SET parent_id=312, sort_order=1, menu_name='零星报销（手工报销）' WHERE id=11;
 UPDATE sys_menu SET parent_id=313, sort_order=1, menu_name='门诊窗口结算'         WHERE id=21;
 UPDATE sys_menu SET parent_id=313, sort_order=2, menu_name='住院窗口结算'         WHERE id=22;
@@ -708,3 +725,122 @@ UPDATE sys_menu SET sort_order=3 WHERE id=136;
 INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
 (1200,1,147),
 (1201,3,147);
+
+-- =====================================================================
+-- 异地就医备案 P0：备案原因/状态字典 + 全国行政区划铺底
+-- 与 scripts/filing_p0_upgrade.sql 一致，幂等
+-- =====================================================================
+INSERT INTO sys_dict_type (id, dict_type, dict_name, status, dict_source, remark)
+SELECT 16,'mis_filing_reason','异地备案原因',1,1,'按国家医保异地就医备案口径' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_type t WHERE t.dict_type='mis_filing_reason');
+INSERT INTO sys_dict_type (id, dict_type, dict_name, status, dict_source, remark)
+SELECT 17,'mis_filing_status','异地备案状态',1,1,'0-审核中 1-已备案 2-已失效 3-已撤销 4-已驳回' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_type t WHERE t.dict_type='mis_filing_status');
+
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, dict_source)
+SELECT 5341,'mis_filing_reason','异地安置退休人员','1',1,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_reason' AND d.dict_value='1');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, dict_source)
+SELECT 5342,'mis_filing_reason','异地长期居住人员','2',2,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_reason' AND d.dict_value='2');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, dict_source)
+SELECT 5343,'mis_filing_reason','常驻异地工作人员','3',3,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_reason' AND d.dict_value='3');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, dict_source)
+SELECT 5344,'mis_filing_reason','异地转诊人员','4',4,1,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_reason' AND d.dict_value='4');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, dict_source)
+SELECT 5345,'mis_filing_reason','异地急诊抢救人员','5',5,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_reason' AND d.dict_value='5');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, dict_source)
+SELECT 5346,'mis_filing_reason','其他跨省临时外出就医人员','6',6,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_reason' AND d.dict_value='6');
+
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, list_class, dict_source)
+SELECT 5351,'mis_filing_status','审核中','0',1,1,1,'warning',1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_status' AND d.dict_value='0');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, list_class, dict_source)
+SELECT 5352,'mis_filing_status','已备案','1',2,0,1,'success',1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_status' AND d.dict_value='1');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, list_class, dict_source)
+SELECT 5353,'mis_filing_status','已失效','2',3,0,1,'info',1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_status' AND d.dict_value='2');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, list_class, dict_source)
+SELECT 5354,'mis_filing_status','已撤销','3',4,0,1,'info',1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_status' AND d.dict_value='3');
+INSERT INTO sys_dict_data (id, dict_type, dict_label, dict_value, dict_sort, is_default, status, list_class, dict_source)
+SELECT 5355,'mis_filing_status','已驳回','4',5,0,1,'danger',1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='mis_filing_status' AND d.dict_value='4');
+
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 101,'110000','北京市',NULL,1,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='110000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 102,'120000','天津市',NULL,1,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='120000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 103,'130000','河北省',NULL,1,3,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='130000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 104,'140000','山西省',NULL,1,4,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='140000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 105,'150000','内蒙古自治区',NULL,1,5,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='150000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 106,'210000','辽宁省',NULL,1,6,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='210000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 107,'220000','吉林省',NULL,1,7,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='220000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 108,'230000','黑龙江省',NULL,1,8,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='230000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 109,'310000','上海市',NULL,1,9,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='310000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 110,'320000','江苏省',NULL,1,10,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='320000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 111,'330000','浙江省',NULL,1,11,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='330000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 112,'340000','安徽省',NULL,1,12,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='340000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 113,'350000','福建省',NULL,1,13,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='350000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 114,'360000','江西省',NULL,1,14,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='360000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 115,'370000','山东省',NULL,1,15,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='370000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 116,'410000','河南省',NULL,1,16,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='410000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 117,'420000','湖北省',NULL,1,17,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='420000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 119,'440000','广东省',NULL,1,19,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='440000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 120,'450000','广西壮族自治区',NULL,1,20,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='450000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 121,'460000','海南省',NULL,1,21,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='460000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 122,'500000','重庆市',NULL,1,22,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='500000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 123,'510000','四川省',NULL,1,23,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='510000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 124,'520000','贵州省',NULL,1,24,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='520000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 125,'530000','云南省',NULL,1,25,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='530000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 126,'540000','西藏自治区',NULL,1,26,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='540000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 127,'610000','陕西省',NULL,1,27,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='610000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 128,'620000','甘肃省',NULL,1,28,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='620000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 129,'630000','青海省',NULL,1,29,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='630000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 130,'640000','宁夏回族自治区',NULL,1,30,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='640000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 131,'650000','新疆维吾尔自治区',NULL,1,31,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='650000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 132,'710000','台湾省',NULL,1,32,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='710000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 133,'810000','香港特别行政区',NULL,1,33,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='810000');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 134,'820000','澳门特别行政区',NULL,1,34,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='820000');
+
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 201,'110100','北京市','110000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='110100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 202,'120100','天津市','120000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='120100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 203,'130100','石家庄市','130000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='130100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 204,'140100','太原市','140000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='140100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 205,'150100','呼和浩特市','150000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='150100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 206,'210100','沈阳市','210000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='210100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 207,'210200','大连市','210000',2,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='210200');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 208,'220100','长春市','220000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='220100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 209,'230100','哈尔滨市','230000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='230100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 210,'310100','上海市','310000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='310100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 211,'320100','南京市','320000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='320100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 212,'320500','苏州市','320000',2,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='320500');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 213,'330100','杭州市','330000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='330100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 214,'330200','宁波市','330000',2,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='330200');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 215,'340100','合肥市','340000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='340100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 216,'350100','福州市','350000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='350100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 217,'350200','厦门市','350000',2,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='350200');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 218,'360100','南昌市','360000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='360100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 219,'370100','济南市','370000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='370100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 220,'370200','青岛市','370000',2,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='370200');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 221,'410100','郑州市','410000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='410100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 222,'420100','武汉市','420000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='420100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 223,'440100','广州市','440000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='440100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 224,'440300','深圳市','440000',2,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='440300');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 225,'440400','珠海市','440000',2,3,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='440400');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 226,'450100','南宁市','450000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='450100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 227,'460100','海口市','460000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='460100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 228,'460200','三亚市','460000',2,2,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='460200');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 229,'500100','重庆市','500000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='500100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 230,'510100','成都市','510000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='510100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 231,'520100','贵阳市','520000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='520100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 232,'530100','昆明市','530000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='530100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 233,'540100','拉萨市','540000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='540100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 234,'610100','西安市','610000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='610100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 235,'620100','兰州市','620000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='620100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 236,'630100','西宁市','630000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='630100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 237,'640100','银川市','640000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='640100');
+INSERT INTO sys_area (id,area_code,area_name,parent_code,area_level,sort_order,status) SELECT 238,'650100','乌鲁木齐市','650000',2,1,1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM sys_area WHERE area_code='650100');

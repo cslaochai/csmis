@@ -4,7 +4,7 @@
     <div class="his-card p-3">
       <div class="flex items-center justify-between mb-2">
         <div class="font-semibold text-[15px] text-[#0B3B66]">结算清单质控看板</div>
-        <el-button type="primary" size="small" :loading="checking" @click="doCheck">执行清单批量质控</el-button>
+        <el-button type="primary" :loading="checking" @click="doCheck">执行清单批量质控</el-button>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
         <div class="p-3 rounded-lg bg-gray-50 text-center">
@@ -55,7 +55,7 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchRule">查询</el-button>
           <el-button @click="resetRule">重置</el-button>
-          <el-button type="success" size="small" @click="openRule()">新增规则</el-button>
+          <el-button type="success" @click="openRule()">新增规则</el-button>
         </div>
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">质控规则库</div>

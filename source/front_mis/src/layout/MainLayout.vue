@@ -79,7 +79,7 @@
       <el-main class="app-main">
         <!-- 统计报表下钻：明细页顶部固定返回条，回跳时保留原页签与区间 -->
         <div v-if="isDrillDown" class="drill-back-bar">
-          <el-button size="small" plain @click="backToStats">
+          <el-button plain @click="backToStats">
             <el-icon class="mr-1"><ArrowLeft /></el-icon>返回统计报表
           </el-button>
           <span v-if="drillLabel" class="drill-back-label">下钻：{{ drillLabel }}</span>

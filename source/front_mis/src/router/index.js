@@ -95,7 +95,7 @@ const routes = [
         path: 'reconciliation',
         name: 'Reconciliation',
         component: () => import('@/views/reconciliation/ReconciliationView.vue'),
-        meta: { title: '清算对账' },
+        meta: { title: '结算对账' },
       },
       {
         path: 'stats',

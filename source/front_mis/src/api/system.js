@@ -150,6 +150,13 @@ export function deleteEmployeeQualification(id) {
   return request.delete('/system/employee/qualification/deleteById', { params: { id } })
 }
 
+// ========== 行政区划（只读，参保地/就医地级联选择器数据源） ==========
+
+/** maxLevel：1-省 2-市 3-区县，默认 3；跨省备案取 2 */
+export function getAreaTree(maxLevel = 3) {
+  return request.get('/system/area/tree', { params: { maxLevel } })
+}
+
 // ========== 字典管理 ==========
 
 export function getDictTypeList() {

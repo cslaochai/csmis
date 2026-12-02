@@ -61,9 +61,9 @@
           </div>
         </div>
         <div class="flex gap-2 mt-2">
-          <el-button type="primary" size="small" @click="search">查询</el-button>
-          <el-button size="small" @click="reset">重置</el-button>
-          <el-button size="small" type="success" plain :loading="syncing" @click="sync">从业务数据同步待办</el-button>
+          <el-button type="primary" @click="search">查询</el-button>
+          <el-button @click="reset">重置</el-button>
+          <el-button type="success" plain :loading="syncing" @click="sync">从业务数据同步待办</el-button>
         </div>
       </div>
     </div>

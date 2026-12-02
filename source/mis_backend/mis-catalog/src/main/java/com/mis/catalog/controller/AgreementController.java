@@ -12,6 +12,8 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * 定点医药机构协议管理
  */
@@ -25,6 +27,13 @@ public class AgreementController {
     @GetMapping("/listPage")
     public Result<PageVO<AgreementVO>> listPage(AgreementQueryDTO query) {
         return Result.success(agreementService.page(query));
+    }
+
+    /** 定点医疗机构下拉（异地就医备案选“就医医院”用） */
+    @GetMapping("/medinsOptions")
+    public Result<List<AgreementVO>> medinsOptions(@RequestParam(required = false) String keyword,
+                                                   @RequestParam(required = false) Integer limit) {
+        return Result.success(agreementService.medinsOptions(keyword, limit));
     }
 
     @PostMapping("/upsert")

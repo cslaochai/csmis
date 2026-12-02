@@ -12,9 +12,11 @@ import com.mis.gateway.dto.UploadSettlementDTO;
 import com.mis.settle.engine.PolicyEngine;
 import com.mis.domain.entity.MisInsuredPerson;
 import com.mis.settle.entity.MisMessage;
+import com.mis.settle.entity.MisSettleList;
 import com.mis.domain.entity.MisSettlement;
 import com.mis.domain.mapper.MisInsuredPersonMapper;
 import com.mis.settle.mapper.MisMessageMapper;
+import com.mis.settle.mapper.MisSettleListMapper;
 import com.mis.domain.mapper.MisSettlementMapper;
 import com.mis.gateway.service.SettlementGatewayService;
 import com.mis.gateway.vo.DayBillItemVO;
@@ -43,6 +45,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     private final MisSettlementMapper settlementMapper;
     private final MisMessageMapper messageMapper;
     private final MisInsuredPersonMapper personMapper;
+    private final MisSettleListMapper settleListMapper;
     private final PolicyEngine policyEngine;
     private final MisProperties properties;
     private final ObjectMapper objectMapper;
@@ -50,34 +53,36 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     public SettlementGatewayServiceImpl(MisSettlementMapper settlementMapper,
                                         MisMessageMapper messageMapper,
                                         MisInsuredPersonMapper personMapper,
+                                        MisSettleListMapper settleListMapper,
                                         PolicyEngine policyEngine,
                                         MisProperties properties,
                                         ObjectMapper objectMapper) {
         this.settlementMapper = settlementMapper;
         this.messageMapper = messageMapper;
         this.personMapper = personMapper;
+        this.settleListMapper = settleListMapper;
         this.policyEngine = policyEngine;
         this.properties = properties;
         this.objectMapper = objectMapper;
     }
 
     @Override
-    public ReceiptVO receive2304Raw(String body) {
+    public ReceiptVO receive4101Raw(String body) {
         try {
             UploadSettlementDTO dto = objectMapper.readValue(body, UploadSettlementDTO.class);
-            return receive2304(dto, body);
+            return receive4101(dto, body);
         } catch (JsonProcessingException e) {
-            return parseFail("2304", e);
+            return parseFail("4101", e);
         }
     }
 
     @Override
-    public ReceiptVO receive2305Raw(String body) {
+    public ReceiptVO receive4103Raw(String body) {
         try {
             CancelSettlementDTO dto = objectMapper.readValue(body, CancelSettlementDTO.class);
-            return receive2305(dto, body);
+            return receive4103(dto, body);
         } catch (JsonProcessingException e) {
-            return parseFail("2305", e);
+            return parseFail("4103", e);
         }
     }
 
@@ -90,14 +95,14 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     }
 
     @Override
-    public ReceiptVO receive2304(UploadSettlementDTO dto, String rawPayload) {
+    public ReceiptVO receive4101(UploadSettlementDTO dto, String rawPayload) {
         String replyTime = LocalDateTime.now().format(DT);
         String settlementNo = dto.getSettlementNo();
         BigDecimal total = dto.getFees() == null ? null : dto.getFees().getTotal();
 
         // 1) 报文合法性校验（与原 mock 前置机同口径）
         if (!StringUtils.hasText(settlementNo)) {
-            return fail("2304 报文缺少结算清单号 settlementNo", dto, replyTime, rawPayload);
+            return fail("4101 报文缺少结算清单号 settlementNo", dto, replyTime, rawPayload);
         }
         if (total == null || total.compareTo(BigDecimal.ZERO) <= 0) {
             return fail("总费用必须大于 0，实际: " + (dto.getFees() == null ? "null" : dto.getFees().getTotal()),
@@ -186,8 +191,12 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         s.setReceiptNo(receiptNo);
         settlementMapper.updateById(s);
 
+        // 5.5) 4101 就是「结算清单上传」：同一次报盘必须同时落清单表，
+        //      否则台账与清单永远只有一侧，月末对账必然全量不平。
+        upsertSettleList(s, dto);
+
         // 6) 报文台账
-        saveMessage("2304", dto.getTradeNo(), null, 1, receiptNo, null, rawPayload);
+        saveMessage("4101", dto.getTradeNo(), null, 1, receiptNo, null, rawPayload);
 
         return successReceipt(dto, receiptNo, settlementNo, poolConfirm,
                 (revived
@@ -197,8 +206,53 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
                 replyTime);
     }
 
+    /**
+     * 4101 落清单：清单号取报文里的结算清单号（机构生成），账单号与台账同键，
+     * 供月末对账按账单号逐笔配对。同一清单号重复上传按版本覆盖，幂等。
+     */
+    private void upsertSettleList(MisSettlement s, UploadSettlementDTO dto) {
+        if (!StringUtils.hasText(s.getSettlementNo())) {
+            return;
+        }
+        MisSettleList list = settleListMapper.selectOne(new LambdaQueryWrapper<MisSettleList>()
+                .eq(MisSettleList::getListNo, s.getSettlementNo())
+                .orderByDesc(MisSettleList::getId).last("limit 1"));
+        boolean isNew = list == null;
+        if (isNew) {
+            list = new MisSettleList();
+            list.setListNo(s.getSettlementNo());
+        }
+        list.setBillNo(s.getBillNo());
+        list.setMedinsCode(s.getFixMedinsCode());
+        list.setMedinsName(properties.getMedins().getName());
+        list.setPatientName(s.getPatientName());
+        list.setIdCardMask(maskIdCard(s.getIdCard()));
+        list.setInsuranceType(s.getInsuranceType());
+        list.setEncounterType(s.getEncounterType());
+        list.setItemCount(dto.getItems() == null ? 0 : dto.getItems().size());
+        list.setTotalAmount(s.getTotalAmount());
+        list.setInsurancePay(s.getInsurancePay());
+        list.setListVersion("1.0");
+        list.setUploadBatchNo("PC" + LocalDate.now().format(DAY));
+        list.setCheckStatus(list.getCheckStatus() == null ? 0 : list.getCheckStatus());
+        list.setUploadTime(LocalDateTime.now());
+        if (isNew) {
+            settleListMapper.insert(list);
+        } else {
+            settleListMapper.updateById(list);
+        }
+    }
+
+    /** 身份证掩码：前 6 后 4，中间固定 8 位星号 */
+    private static String maskIdCard(String idCard) {
+        if (!StringUtils.hasText(idCard) || idCard.length() < 10) {
+            return idCard;
+        }
+        return idCard.substring(0, 6) + "********" + idCard.substring(idCard.length() - 4);
+    }
+
     @Override
-    public ReceiptVO receive2305(CancelSettlementDTO dto, String rawPayload) {
+    public ReceiptVO receive4103(CancelSettlementDTO dto, String rawPayload) {
         String replyTime = LocalDateTime.now().format(DT);
         if (!StringUtils.hasText(dto.getOrigTradeNo())) {
             return failCancel("撤销报文缺少被撤销单据 origTradeNo", dto, replyTime, rawPayload);
@@ -213,19 +267,31 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
 
         // 已撤销：幂等成功
         if (original.getStatus() != null && original.getStatus() == 2) {
-            return successReceipt2305(dto, original.getReceiptNo(), "原结算单已撤销，幂等返回", replyTime);
+            return successReceipt4103(dto, original.getReceiptNo(), "原结算单已撤销，幂等返回", replyTime);
         }
 
         original.setStatus(2);
         original.setCancelTime(LocalDateTime.now());
         settlementMapper.updateById(original);
 
+        // 4103 撤销连带作废清单：否则台账撤销了、清单还在，对账会一直挂着「台账已撤销」
+        if (StringUtils.hasText(original.getSettlementNo())) {
+            MisSettleList list = settleListMapper.selectOne(new LambdaQueryWrapper<MisSettleList>()
+                    .eq(MisSettleList::getListNo, original.getSettlementNo())
+                    .ne(MisSettleList::getCheckStatus, 3)
+                    .orderByDesc(MisSettleList::getId).last("limit 1"));
+            if (list != null) {
+                list.setCheckStatus(3);
+                settleListMapper.updateById(list);
+            }
+        }
+
         // 冲正退个账：2301 实时结算扣过的个账必须原额退回参保人余额，否则撤销后患者的钱凭空消失。
-        // 2304 报盘单 account_deduct=0，天然跳过。
+        // 4101 报盘单 account_deduct=0，天然跳过。
         refundAccountOnRevoke(original);
 
-        saveMessage("2305", dto.getTradeNo(), dto.getOrigTradeNo(), 1, original.getReceiptNo(), null, rawPayload);
-        return successReceipt2305(dto, original.getReceiptNo(), "医保结算经办平台已撤销该笔结算并冲正", replyTime);
+        saveMessage("4103", dto.getTradeNo(), dto.getOrigTradeNo(), 1, original.getReceiptNo(), null, rawPayload);
+        return successReceipt4103(dto, original.getReceiptNo(), "医保结算经办平台已撤销该笔结算并冲正", replyTime);
     }
 
     /** 撤销冲正连带退个账：按 account_deduct 原额退回参保人（先按医保卡号找人，退化为身份证）。 */
@@ -243,13 +309,13 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
                     .last("limit 1"));
         }
         if (person == null) {
-            log.warn("[2305冲正] 找不到参保人，个账 ¥{} 未退回（tradeNo={}）", deduct.toPlainString(), original.getTradeNo());
+            log.warn("[4103冲正] 找不到参保人，个账 ¥{} 未退回（tradeNo={}）", deduct.toPlainString(), original.getTradeNo());
             return;
         }
         BigDecimal before = person.getAccountBalance() == null ? BigDecimal.ZERO : person.getAccountBalance();
         person.setAccountBalance(before.add(deduct));
         personMapper.updateById(person);
-        log.info("[2305冲正] 个账退回 ¥{}，参保人 {} 余额 {} → {}（tradeNo={}）",
+        log.info("[4103冲正] 个账退回 ¥{}，参保人 {} 余额 {} → {}（tradeNo={}）",
                 deduct.toPlainString(), person.getName(), before.toPlainString(),
                 person.getAccountBalance().toPlainString(), original.getTradeNo());
     }
@@ -354,7 +420,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         vo.setInfcode(0);
         vo.setWarnMsg("");
         vo.setErrMsg("");
-        vo.setMsgType("2304");
+        vo.setMsgType("4101");
         vo.setTradeNo(dto.getTradeNo());
         vo.setReceiptNo(receiptNo);
         vo.setSettlementNo(settlementNo);
@@ -364,12 +430,12 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         return vo;
     }
 
-    private ReceiptVO successReceipt2305(CancelSettlementDTO dto, String receiptNo, String note, String replyTime) {
+    private ReceiptVO successReceipt4103(CancelSettlementDTO dto, String receiptNo, String note, String replyTime) {
         ReceiptVO vo = new ReceiptVO();
         vo.setInfcode(0);
         vo.setWarnMsg("");
         vo.setErrMsg("");
-        vo.setMsgType("2305");
+        vo.setMsgType("4103");
         vo.setTradeNo(dto.getTradeNo());
         vo.setReceiptNo(receiptNo);
         vo.setSettlementNo(dto.getSettlementNo());
@@ -379,11 +445,11 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     }
 
     private ReceiptVO fail(String errMsg, UploadSettlementDTO dto, String replyTime, String rawPayload) {
-        saveMessage("2304", dto.getTradeNo(), null, 0, null, errMsg, rawPayload);
+        saveMessage("4101", dto.getTradeNo(), null, 0, null, errMsg, rawPayload);
         ReceiptVO vo = new ReceiptVO();
         vo.setInfcode(-1);
         vo.setErrMsg(errMsg);
-        vo.setMsgType("2304");
+        vo.setMsgType("4101");
         vo.setTradeNo(dto.getTradeNo());
         vo.setSettlementNo(dto.getSettlementNo());
         vo.setReplyTime(replyTime);
@@ -391,11 +457,11 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     }
 
     private ReceiptVO failCancel(String errMsg, CancelSettlementDTO dto, String replyTime, String rawPayload) {
-        saveMessage("2305", dto.getTradeNo(), dto.getOrigTradeNo(), 0, null, errMsg, rawPayload);
+        saveMessage("4103", dto.getTradeNo(), dto.getOrigTradeNo(), 0, null, errMsg, rawPayload);
         ReceiptVO vo = new ReceiptVO();
         vo.setInfcode(-1);
         vo.setErrMsg(errMsg);
-        vo.setMsgType("2305");
+        vo.setMsgType("4103");
         vo.setTradeNo(dto.getTradeNo());
         vo.setSettlementNo(dto.getSettlementNo());
         vo.setReplyTime(replyTime);

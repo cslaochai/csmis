@@ -21,7 +21,7 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchTask">查询</el-button>
           <el-button @click="resetTask">重置</el-button>
-          <el-button type="success" size="small" @click="openTask()">新建抽查任务</el-button>
+          <el-button type="success" @click="openTask()">新建抽查任务</el-button>
         </div>
       </div>
     </div>

@@ -33,7 +33,7 @@
     <div class="his-card p-3">
       <div class="flex items-center justify-between mb-2">
         <div class="font-semibold text-[15px] text-[#0B3B66]">疑点稽核 <el-tag size="small" type="warning">本页待核实 {{ pending }}</el-tag></div>
-        <el-button type="primary" size="small" :loading="running" @click="onRunAudit">
+        <el-button type="primary" :loading="running" @click="onRunAudit">
           <el-icon class="mr-1"><VideoPlay /></el-icon>一键稽核
         </el-button>
       </div>

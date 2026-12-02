@@ -16,6 +16,8 @@ import java.time.LocalDateTime;
 
 /**
  * 异地就医备案
+ * 码值口径：备案原因 reason_code（字典 mis_filing_reason）、状态 status（字典 mis_filing_status）；
+ * 中文列 reason/insurance_area/from_area/hospital 保留，仅作展示与 HIS 2201 报文兼容。
  */
 @Data
 @TableName("mis_filing")
@@ -27,18 +29,28 @@ public class MisFiling implements Serializable {
 
     private String name;
     private String idCardMask;
+    /** 证件号码（备案库权威匹配键；老数据只有掩码时按姓名兜底） */
+    private String certno;
     private String insuranceArea;
+    /** 参保地行政区划代码 */
+    private String insuranceAreaCode;
     private String hospital;
+    /** 异地定点医疗机构编码 */
+    private String medinsCode;
     private String reason;
+    /** 备案原因码值 */
+    private String reasonCode;
     private String fromArea;
+    /** 就医地行政区划代码 */
+    private String toAreaCode;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate validStart;
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate validEnd;
 
-    /** 状态（已备案/审核中/已失效） */
-    private String status;
+    /** 状态（0-审核中 1-已备案 2-已失效 3-已撤销 4-已驳回） */
+    private Integer status;
 
     @JsonFormat(pattern = "yyyy-MM-dd")
     private LocalDate applyTime;

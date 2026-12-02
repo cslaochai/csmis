@@ -3,6 +3,7 @@ package com.mis.settle.service.impl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mis.common.base.PageVO;
+import com.mis.common.config.MisProperties;
 import com.mis.settle.dto.BillQueryDTO;
 import com.mis.common.dto.BizPageParam;
 import com.mis.domain.engine.SettleEngine;
@@ -10,10 +11,12 @@ import com.mis.domain.entity.MisBill;
 import com.mis.domain.entity.MisFeeAudit;
 import com.mis.domain.entity.MisFeeItem;
 import com.mis.domain.entity.MisPendingSettle;
+import com.mis.domain.entity.MisSettlement;
 import com.mis.domain.mapper.MisBillMapper;
 import com.mis.domain.mapper.MisFeeAuditMapper;
 import com.mis.domain.mapper.MisFeeItemMapper;
 import com.mis.domain.mapper.MisPendingSettleMapper;
+import com.mis.domain.mapper.MisSettlementMapper;
 import com.mis.supervise.service.PrecheckService;
 import com.mis.settle.service.SettleService;
 import com.mis.stock.service.StockService;
@@ -28,12 +31,17 @@ import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 import com.mis.sys.service.impl.TodoServiceImpl;
 import com.mis.settle.service.SettleListService;
+import com.mis.settle.entity.MisSettleList;
+import com.mis.settle.mapper.MisSettleListMapper;
 
 @Service
 @RequiredArgsConstructor
@@ -47,6 +55,9 @@ public class SettleServiceImpl implements SettleService {
     private final PrecheckService precheckService;
     private final StockService stockService;
     private final SettleListService settleListService;
+    private final MisSettlementMapper settlementMapper;
+    private final MisSettleListMapper settleListMapper;
+    private final MisProperties properties;
 
     @Override
     public PageVO<PendingSettleVO> pendingPage(int bizType, BizPageParam query) {
@@ -166,6 +177,10 @@ public class SettleServiceImpl implements SettleService {
         // 结算清单主表：生成报送用清单（幂等）
         settleListService.generate(bill, itemsOf(2, bill.getId()));
 
+        // 平台台账：本地窗口结算同样要落 mis_settlement，
+        // 否则月度申报（只读台账）看不到这笔钱，对账也只有清单没有账
+        publishLedger(bill);
+
         p.setStatus(2);
         pendingMapper.updateById(p);
 
@@ -227,7 +242,71 @@ public class SettleServiceImpl implements SettleService {
         stockService.rollbackForBill(bill.getBillNo());
         // 结算清单联动：退费后清单作废
         settleListService.voidList(bill.getId(), "退费冲正，清单作废");
+        // 台账联动：窗口结算落在 mis_settlement 的那一行同步撤销，否则退费后月度申报仍会把钱算进去
+        cancelLedger(bill.getBillNo());
         return SettleResultVO.ok(null);
+    }
+
+    /**
+     * 窗口结算落平台台账。trade_no / settlement_no 用账单号派生，保证与 2304 报盘的单据同一自然键，
+     * 对账按账单号逐笔配对时不重不漏。
+     */
+    private void publishLedger(MisBill bill) {
+        // 结算清单号即受理流水：和 4101 报盘口径一致，明细账里两列能对上
+        MisSettleList list = settleListMapper.selectOne(new LambdaQueryWrapper<MisSettleList>()
+                .eq(MisSettleList::getBillId, bill.getId())
+                .ne(MisSettleList::getCheckStatus, 3)
+                .orderByDesc(MisSettleList::getId)
+                .last("limit 1"));
+        String settlementNo = list == null ? "WS" + bill.getBillNo() : list.getListNo();
+        if (list != null && list.getMedinsCode() == null) {
+            list.setMedinsCode(properties.getMedins().getCode());
+            list.setMedinsName(properties.getMedins().getName());
+            settleListMapper.updateById(list);
+        }
+
+        MisSettlement s = new MisSettlement();
+        s.setTradeNo("WIN" + bill.getBillNo());
+        s.setSettlementNo(settlementNo);
+        s.setFixMedinsCode(properties.getMedins().getCode());
+        s.setBillNo(bill.getBillNo());
+        s.setEncounterType(bill.getSettleType());
+        s.setPatientName(bill.getPatientName());
+        s.setIdCard(bill.getIdCard());
+        s.setInsuranceType(bill.getInsuranceType());
+        s.setTotalAmount(scale(bill.getTotalAmount()));
+        s.setInsurancePay(scale(bill.getInsurancePay()));
+        s.setPersonalPay(scale(bill.getPersonalAccount()));
+        s.setSelfPay(scale(bill.getSelfPay()));
+        // 窗口结算是政策引擎当场核定的，核定额与申报额同源；转人工的结算单在 warn_msg 里留痕
+        s.setPoolConfirm(scale(bill.getInsurancePay()));
+        s.setAccountDeduct(scale(bill.getPersonalAccount()));
+        s.setStatus(1);
+        s.setBillDate(LocalDate.now());
+        s.setWarnMsg("待审核".equals(bill.getStatus())
+                ? "事中审核转人工，窗口已按核定金额结算，复核结论待反馈" : null);
+        settlementMapper.insert(s);
+
+        s.setReceiptNo("YBZ" + LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"))
+                + String.format("%06d", s.getId()));
+        settlementMapper.updateById(s);
+    }
+
+    /** 退费时撤销对应台账行（status=2），对账侧据此判为「台账已撤销」 */
+    private void cancelLedger(String billNo) {
+        MisSettlement s = settlementMapper.selectOne(new LambdaQueryWrapper<MisSettlement>()
+                .eq(MisSettlement::getTradeNo, "WIN" + billNo)
+                .last("limit 1"));
+        if (s == null || (s.getStatus() != null && s.getStatus() == 2)) {
+            return;
+        }
+        s.setStatus(2);
+        s.setCancelTime(LocalDateTime.now());
+        settlementMapper.updateById(s);
+    }
+
+    private static BigDecimal scale(BigDecimal v) {
+        return (v == null ? BigDecimal.ZERO : v).setScale(2, RoundingMode.HALF_UP);
     }
 
     // ------------------------------------------------------------------

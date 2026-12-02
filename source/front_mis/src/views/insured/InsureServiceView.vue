@@ -22,7 +22,7 @@
           <div class="query-grid-ops">
             <el-button type="primary" @click="searchTransfer">查询</el-button>
             <el-button @click="resetTransfer">重置</el-button>
-            <el-button type="success" size="small" @click="openTransfer()">发起转移申请</el-button>
+            <el-button type="success" @click="openTransfer()">发起转移申请</el-button>
           </div>
         </div>
 
@@ -84,8 +84,8 @@
           <div class="query-grid-ops">
             <el-button type="primary" @click="searchAccount">查询</el-button>
             <el-button @click="resetAccount">重置</el-button>
-            <el-button type="primary" size="small" @click="loadAccountInfo">查余额</el-button>
-            <el-button type="warning" size="small" @click="openAccountOp()">支取/转出</el-button>
+            <el-button type="primary" @click="loadAccountInfo">查余额</el-button>
+            <el-button type="warning" @click="openAccountOp()">支取/转出</el-button>
           </div>
         </div>
 
@@ -157,7 +157,7 @@
           <div class="query-grid-ops">
             <el-button type="primary" @click="searchChronic">查询</el-button>
             <el-button @click="resetChronic">重置</el-button>
-            <el-button type="success" size="small" @click="openChronic()">登记认定申请</el-button>
+            <el-button type="success" @click="openChronic()">登记认定申请</el-button>
           </div>
         </div>
 

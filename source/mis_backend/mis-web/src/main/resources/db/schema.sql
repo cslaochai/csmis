@@ -314,13 +314,18 @@ CREATE TABLE IF NOT EXISTS mis_filing (
     id               BIGINT       NOT NULL COMMENT '主键',
     name             VARCHAR(64)  DEFAULT NULL COMMENT '姓名',
     id_card_mask     VARCHAR(32)  DEFAULT NULL COMMENT '脱敏身份证号',
-    insurance_area   VARCHAR(64)  DEFAULT NULL COMMENT '参保地',
-    hospital         VARCHAR(128) DEFAULT NULL COMMENT '就医医院',
-    reason           VARCHAR(32)  DEFAULT NULL COMMENT '备案原因',
-    from_area        VARCHAR(64)  DEFAULT NULL COMMENT '就医地',
+    certno           VARCHAR(32)  DEFAULT NULL COMMENT '证件号码（备案核对主键，同名不同人不串案）',
+    insurance_area   VARCHAR(64)  DEFAULT NULL COMMENT '参保地（中文，展示/HIS 报文用）',
+    insurance_area_code VARCHAR(32) DEFAULT NULL COMMENT '参保地行政区划代码（sys_area.area_code）',
+    hospital         VARCHAR(128) DEFAULT NULL COMMENT '就医医院（名称，展示用）',
+    medins_code      VARCHAR(32)  DEFAULT NULL COMMENT '异地定点医疗机构编码（mis_agreement.medins_code）',
+    reason           VARCHAR(32)  DEFAULT NULL COMMENT '备案原因（中文，HIS 2201 filing_type 用）',
+    reason_code      VARCHAR(8)   DEFAULT NULL COMMENT '备案原因码值（字典 mis_filing_reason）',
+    from_area        VARCHAR(64)  DEFAULT NULL COMMENT '就医地（中文）',
+    to_area_code     VARCHAR(32)  DEFAULT NULL COMMENT '就医地行政区划代码（sys_area.area_code）',
     valid_start      DATE         DEFAULT NULL COMMENT '生效日',
     valid_end        DATE         DEFAULT NULL COMMENT '失效日',
-    status           VARCHAR(16)  DEFAULT '审核中' COMMENT '状态（已备案/审核中/已失效）',
+    status           TINYINT      NOT NULL DEFAULT 0 COMMENT '状态（0-审核中 1-已备案 2-已失效 3-已撤销 4-已驳回，字典 mis_filing_status）',
     apply_time       DATE         DEFAULT NULL COMMENT '申请日期',
     create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
     create_by     VARCHAR(64)  DEFAULT NULL COMMENT '创建人姓名',
@@ -329,19 +334,26 @@ CREATE TABLE IF NOT EXISTS mis_filing (
     update_by     VARCHAR(64)  DEFAULT NULL COMMENT '修改人姓名',
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
     PRIMARY KEY (id),
-    KEY idx_filing_status (status)
+    KEY idx_filing_status (status),
+    KEY idx_filing_area (insurance_area_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='异地就医备案';
 
--- 清算对账（按月）
+-- 结算对账（按月）：申报前置校验结果，差异须核实确认才能申报
 CREATE TABLE IF NOT EXISTS mis_recon (
     id               BIGINT       NOT NULL COMMENT '主键',
-    period           VARCHAR(8)   DEFAULT NULL COMMENT '清算账期（yyyy-MM）',
-    bill_count       INT          DEFAULT 0 COMMENT '结算笔数',
-    settle_amount    DECIMAL(14,2) DEFAULT 0 COMMENT '申报结算额',
-    insurance_pay    DECIMAL(14,2) DEFAULT 0 COMMENT '统筹申报支付',
-    received_from_fund DECIMAL(14,2) DEFAULT 0 COMMENT '基金实际到账',
-    diff             DECIMAL(14,2) DEFAULT 0 COMMENT '差额',
-    status           VARCHAR(16)  DEFAULT '待对账' COMMENT '状态（待对账/已对账/存在差异）',
+    period           VARCHAR(8)   DEFAULT NULL COMMENT '对账账期（yyyy-MM）',
+    bill_count       INT          DEFAULT 0 COMMENT '平台台账笔数',
+    list_count       INT          DEFAULT 0 COMMENT '机构清单笔数',
+    diff_count       INT          DEFAULT 0 COMMENT '对账差异笔数',
+    settle_amount    DECIMAL(14,2) DEFAULT 0 COMMENT '结算总额',
+    insurance_pay    DECIMAL(14,2) DEFAULT 0 COMMENT '机构申报统筹（台账申报汇总）',
+    pool_amount      DECIMAL(14,2) DEFAULT 0 COMMENT '平台核定统筹',
+    received_from_fund DECIMAL(14,2) DEFAULT 0 COMMENT '基金实际到账（财务回单）',
+    diff             DECIMAL(14,2) DEFAULT 0 COMMENT '核定-申报差额（正常业务差异）',
+    status           VARCHAR(16)  DEFAULT '待对账' COMMENT '状态（待对账/存在差异/已对账）',
+    remark           VARCHAR(500) DEFAULT NULL COMMENT '差异核实结论',
+    confirm_by       VARCHAR(64)  DEFAULT NULL COMMENT '差异确认人',
+    confirm_time     DATETIME     DEFAULT NULL COMMENT '差异确认时间',
     create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
     create_by     VARCHAR(64)  DEFAULT NULL COMMENT '创建人姓名',
     create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -350,7 +362,7 @@ CREATE TABLE IF NOT EXISTS mis_recon (
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
     PRIMARY KEY (id),
     UNIQUE KEY uk_recon_period (period)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='清算对账';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='结算对账';
 
 -- =====================================================================
 -- 系统基础（仿 HIS 01-系统基础：组织·用户·岗位·权限·参数·字典）
@@ -2857,3 +2869,25 @@ CREATE TABLE IF NOT EXISTS mif_stock_check_item (
     KEY idx_stock_check_item_no (check_no)
 
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存盘点明细';
+
+CREATE TABLE IF NOT EXISTS mis_mdtrt_log (
+    id          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    mdtrt_id    VARCHAR(40)  NOT NULL COMMENT '就医登记号（2401 下发，结算/明细关联键）',
+    psn_no      VARCHAR(64)  DEFAULT NULL COMMENT '人员编号（医保号）',
+    certno      VARCHAR(32)  DEFAULT NULL COMMENT '证件号码',
+    psn_name    VARCHAR(64)  DEFAULT NULL COMMENT '人员姓名',
+    insutype    VARCHAR(8)   DEFAULT NULL COMMENT '险种（2职工/3居民）',
+    adm_time    DATETIME     DEFAULT NULL COMMENT '入院时间',
+    dchg_time   DATETIME     DEFAULT NULL COMMENT '出院时间',
+    dept_name   VARCHAR(64)  DEFAULT NULL COMMENT '入院科室',
+    bed_no      VARCHAR(32)  DEFAULT NULL COMMENT '床位号',
+    dr_name     VARCHAR(64)  DEFAULT NULL COMMENT '主管医师',
+    diag_code   VARCHAR(32)  DEFAULT NULL COMMENT '主诊断编码',
+    med_type    VARCHAR(8)   DEFAULT '21' COMMENT '医疗类别（21普通住院）',
+    status      INT          DEFAULT 1 COMMENT '1在院 2已出院',
+    trade_no    VARCHAR(64)  DEFAULT NULL COMMENT '2401/2402 交易流水',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    UNIQUE KEY uk_mdtrt_id (mdtrt_id),
+    KEY idx_mdtrt_certno (certno)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='就医登记流水（2401/2402）';

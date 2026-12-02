@@ -5,7 +5,7 @@
       <div class="flex items-center justify-between mb-2">
         <div class="font-semibold text-[15px] text-[#0B3B66]">DRG/DIP 支付监管看板</div>
         <div class="flex gap-2">
-          <el-button type="primary" size="small" :loading="grouping" @click="doGroup">住院病例批量入组</el-button>
+          <el-button type="primary" :loading="grouping" @click="doGroup">住院病例批量入组</el-button>
         </div>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -58,7 +58,7 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchGroup">查询</el-button>
           <el-button @click="resetGroup">重置</el-button>
-          <el-button type="success" size="small" @click="openGroup()">新增病组/病种</el-button>
+          <el-button type="success" @click="openGroup()">新增病组/病种</el-button>
         </div>
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">病组 / 病种分值池</div>
@@ -121,7 +121,7 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchCase">查询</el-button>
           <el-button @click="resetCase">重置</el-button>
-          <el-button type="warning" size="small" @click="onlyOver = !onlyOver" :type="onlyOver ? 'danger' : 'warning'">
+          <el-button type="warning" @click="onlyOver = !onlyOver" :type="onlyOver ? 'danger' : 'warning'">
             {{ onlyOver ? '已筛选超支' : '只看超支' }}
           </el-button>
         </div>

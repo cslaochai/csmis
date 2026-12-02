@@ -22,8 +22,8 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchRule">查询</el-button>
           <el-button @click="resetRule">重置</el-button>
-          <el-button type="success" size="small" @click="openRule">新增规则</el-button>
-          <el-button type="warning" size="small" @click="evaluate">运行事前/事中评估</el-button>
+          <el-button type="success" @click="openRule">新增规则</el-button>
+          <el-button type="warning" @click="evaluate">运行事前/事中评估</el-button>
         </div>
       </div>
     </div>

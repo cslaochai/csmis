@@ -69,8 +69,27 @@ body {
 .query-grid-ops {
     flex-shrink: 0;
     display: flex;
-    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 12px;
     padding-bottom: 1px;
+}
+
+/* 查询条动作区的按钮统一按 EP 默认规格（32px 高、14px 字号）渲染。
+   早期各页面在这里混用过 size="small"（24px），同一排会出现一大一小；
+   间距统一交给容器的 gap，抵消 EP 相邻按钮默认的 12px 左边距。 */
+.query-grid-ops .el-button {
+    height: 32px;
+    padding: 0 15px;
+    margin-left: 0;
+    font-size: 14px;
+    border-radius: 6px;
+}
+
+.query-grid-ops .el-button.is-link,
+.query-grid-ops .el-button.is-text {
+    height: auto;
+    padding: 0;
 }
 
 /* 金额强调 */

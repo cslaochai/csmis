@@ -22,8 +22,8 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchModel">查询</el-button>
           <el-button @click="resetModel">重置</el-button>
-          <el-button type="success" size="small" @click="openModel">新增模型</el-button>
-          <el-button type="warning" size="small" @click="runAll">运行全部模型</el-button>
+          <el-button type="success" @click="openModel">新增模型</el-button>
+          <el-button type="warning" @click="runAll">运行全部模型</el-button>
         </div>
       </div>
     </div>

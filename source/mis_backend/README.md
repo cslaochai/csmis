@@ -125,8 +125,11 @@ npm run dev          # http://localhost:3100
 | 异地备案 | GET | `/filing/listPage` | 备案分页 |
 | 异地备案 | POST | `/filing/upsert` | 新增/编辑备案 |
 | 异地备案 | POST | `/filing/revoke` | 撤销备案（body `{id}`） |
-| 清算对账 | GET | `/recon/listPage` | 月度对账账期分页 |
-| 清算对账 | POST | `/recon/doReconcile` | 执行对账平账（body `{period}`） |
+| 结算对账 | GET | `/recon/listPage` | 账期对账分页（含未建档但有数据的月份） |
+| 结算对账 | POST | `/recon/doReconcile` | 执行对账校验（body `{period}`，账期未建档自动建） |
+| 结算对账 | GET | `/recon/detail?period=` | 对明细账：逐笔配对结果 |
+| 结算对账 | POST | `/recon/confirmDiff` | 差异确认（`period`、`remark` 查询参数，结论落库） |
+| 结算对账 | GET | `/recon/missingLists?period=` | 催报清单：台账有、清单无的单据 |
 
 费用试算口径（`SettleEngine`，丙类全自费、甲类 0 先行自付、乙类 10% 先行自付；起付线
 职工 300 / 居民 500 / 异地 800；报销比例职工 0.85 / 居民 0.70 / 异地 0.60；

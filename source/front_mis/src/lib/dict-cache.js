@@ -10,6 +10,8 @@ export const DICT_TYPE = {
   HIS_EDUCATION: 'his_education',           // 学历
   EMP_CERT_TYPE: 'his_emp_cert_type',       // 证书类型
   EMP_CERT_ORG: 'his_emp_cert_org',         // 发证机关
+  MIS_FILING_REASON: 'mis_filing_reason',   // 异地就医备案原因
+  MIS_FILING_STATUS: 'mis_filing_status',   // 异地就医备案状态
 }
 
 /** 获取字典数据（单个） */

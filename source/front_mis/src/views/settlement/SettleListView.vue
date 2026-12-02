@@ -43,8 +43,8 @@
           </div>
         </div>
         <div class="flex gap-2 mt-2">
-          <el-button type="primary" size="small" @click="search">查询</el-button>
-          <el-button size="small" @click="reset">重置</el-button>
+          <el-button type="primary" @click="search">查询</el-button>
+          <el-button @click="reset">重置</el-button>
         </div>
       </div>
     </div>
@@ -155,7 +155,12 @@ function reset() {
 }
 
 function openBill(row) {
-  router.push(`/settlement/bill?bizNo=${encodeURIComponent(row.billNo)}`)
+  // 下钻进来的场景，把返回统计报表所需的上下文一并带走，避免再进一层后返回入口消失
+  const carry = {}
+  ;['from', 'tab', 'rangeDays', 'drill'].forEach((k) => {
+    if (route.query[k]) carry[k] = route.query[k]
+  })
+  router.push({ path: '/settlement/bill', query: { bizNo: row.billNo, ...carry } })
 }
 
 async function doCheck(row, status) {

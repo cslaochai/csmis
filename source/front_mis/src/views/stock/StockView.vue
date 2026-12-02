@@ -54,11 +54,11 @@
           <div class="query-grid-ops">
             <el-button type="primary" @click="searchItem">查询</el-button>
             <el-button @click="resetItem">重置</el-button>
-            <el-button type="success" size="small" @click="openItem()">新增品项</el-button>
-            <el-button type="warning" size="small" :type="onlyWarn ? 'danger' : 'warning'" @click="onlyWarn = !onlyWarn">
+            <el-button type="success" @click="openItem()">新增品项</el-button>
+            <el-button type="warning" :type="onlyWarn ? 'danger' : 'warning'" @click="onlyWarn = !onlyWarn">
               {{ onlyWarn ? '已筛选预警' : '只看库存预警' }}
             </el-button>
-            <el-button type="danger" size="small" :type="onlyAbnormal ? 'danger' : 'danger'" @click="onlyAbnormal = !onlyAbnormal">
+            <el-button type="danger" :type="onlyAbnormal ? 'danger' : 'danger'" @click="onlyAbnormal = !onlyAbnormal">
               {{ onlyAbnormal ? '已筛选负库存' : '只看负库存' }}
             </el-button>
           </div>

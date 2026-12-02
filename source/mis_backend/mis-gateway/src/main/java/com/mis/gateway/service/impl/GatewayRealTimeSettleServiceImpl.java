@@ -1,6 +1,8 @@
 package com.mis.gateway.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mis.gateway.dto.GatewayRealTimeSettleDTO;
 import com.mis.domain.engine.SettleEngine;
 import com.mis.domain.entity.MisInsuredPerson;
@@ -24,13 +26,15 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 网关实时结算实现。
  *
- * <p>2201 与 2301 共用同一套「查参保 → 费用分解」，2301 额外落库 + 扣个账。
- * 个账只对职工医保扣（居民医保没有个人账户，personalAccount 恒为 0，SettleEngine 已处理）。</p>
+ * <p>2206/2207（门诊）与 2303/2304（住院）共用同一套「查参保 → 费用分解」，
+ * 正式结算额外落库 + 扣个账。个账只对职工医保扣（居民医保没有个人账户，personalAccount 恒为 0，SettleEngine 已处理）。
  */
 @Service
 @RequiredArgsConstructor
@@ -45,23 +49,34 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
 
     @Override
     public GatewaySettleVO preSettle(GatewayRealTimeSettleDTO dto) {
-        return doSettle(dto, false);
+        return preSettle(dto, "2206");
+    }
+
+    @Override
+    public GatewaySettleVO preSettle(GatewayRealTimeSettleDTO dto, String msgType) {
+        return doSettle(dto, false, msgType);
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public GatewaySettleVO formalSettle(GatewayRealTimeSettleDTO dto) {
+        return formalSettle(dto, "2207");
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GatewaySettleVO formalSettle(GatewayRealTimeSettleDTO dto, String msgType) {
         // 幂等：同一 tradeNo 已正式结算过，直接回原结果
         MisSettlement exist = byTradeNo(dto.getTradeNo());
         if (exist != null && exist.getStatus() != null && exist.getStatus() == 1) {
             return toVO(exist, null, "重复结算，按原结果幂等返回");
         }
-        return doSettle(dto, true);
+        return doSettle(dto, true, msgType);
     }
 
     // ------------------------------------------------------------------
 
-    private GatewaySettleVO doSettle(GatewayRealTimeSettleDTO dto, boolean persist) {
+    private GatewaySettleVO doSettle(GatewayRealTimeSettleDTO dto, boolean persist, String msgType) {
         GatewaySettleVO vo = new GatewaySettleVO();
         vo.setTradeNo(dto.getTradeNo());
 
@@ -108,10 +123,13 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
         vo.setSelfPay(d.getSelfPay());
         vo.setDeductible(d.getDeductible());
 
-        // 4) 2301 才落库 + 扣个账
+        // 4) 正式结算才落库 + 扣个账
         if (!persist) {
             vo.setInfcode(0);
             vo.setAccountBalanceAfter(person.getAccountBalance());
+            saveMessage(msgType, dto.getTradeNo(), 1, null,
+                    "pre-settle: " + person.getName() + " total=" + d.getTotal()
+                            + " insurancePay=" + d.getInsurancePay() + " account=" + d.getPersonalAccount());
             return vo;
         }
 
@@ -153,14 +171,9 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
         settlementMapper.updateById(s);
 
         // 报文台账
-        MisMessage msg = new MisMessage();
-        msg.setMsgType("2301");
-        msg.setTradeNo(dto.getTradeNo());
-        msg.setSuccess(1);
-        msg.setReceiptNo(receiptNo);
-        msg.setPayload("real-time settle: " + person.getName() + " total=" + d.getTotal()
-                + " insurancePay=" + d.getInsurancePay() + " account=" + accountToDeduct + " cash=" + cashPayFinal);
-        messageMapper.insert(msg);
+        saveMessage(msgType, dto.getTradeNo(), 1, receiptNo,
+                "real-time settle: " + person.getName() + " total=" + d.getTotal()
+                        + " insurancePay=" + d.getInsurancePay() + " account=" + accountToDeduct + " cash=" + cashPayFinal);
 
         vo.setInfcode(0);
         vo.setReceiptNo(receiptNo);
@@ -171,8 +184,100 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
         return vo;
     }
 
-    private MisInsuredPerson findPerson(GatewayRealTimeSettleDTO dto) {
-        LambdaQueryWrapper<MisInsuredPerson> w = new LambdaQueryWrapper<>();
+    /**
+     * 2208 门诊结算撤销 / 2305 住院结算撤销：按原 tradeNo 冲正实时结算，个账原额退回。
+     * 幂等：已撤销的单再次撤销直接回成功，不重复退钱。
+     */
+    public Map<String, Object> cancelRealtime(String body, String msgType) {
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("infcode", -1);
+        out.put("msgType", msgType);
+        JsonNode req = parseJson(body);
+        if (req == null) {
+            out.put("errMsg", "报文不是合法 JSON");
+            return out;
+        }
+        String origTradeNo = text(req, "origTradeNo", "orig_trade_no", "tradeNo");
+        String tradeNo = text(req, "tradeNo");
+        out.put("tradeNo", tradeNo);
+        if (!StringUtils.hasText(origTradeNo)) {
+            out.put("errMsg", "撤销报文缺少被撤销交易号 origTradeNo");
+            return out;
+        }
+        MisSettlement original = byTradeNo(origTradeNo);
+        if (original == null) {
+            out.put("errMsg", "原结算流水不存在：" + origTradeNo);
+            return out;
+        }
+        if (original.getStatus() != null && original.getStatus() == 2) {
+            out.put("infcode", 0);
+            out.put("receiptNo", original.getReceiptNo());
+            out.put("warnMsg", "原结算已撤销，幂等返回");
+            saveMessage(msgType, tradeNo, 1, original.getReceiptNo(), "cancel idempotent: " + origTradeNo);
+            return out;
+        }
+        original.setStatus(2);
+        original.setCancelTime(LocalDateTime.now());
+        settlementMapper.updateById(original);
+        refundAccountOnCancel(original);
+        out.put("infcode", 0);
+        out.put("receiptNo", original.getReceiptNo());
+        out.put("warnMsg", "已撤销该笔实时结算并冲正个账");
+        saveMessage(msgType, tradeNo, 1, original.getReceiptNo(), "cancel: " + origTradeNo);
+        return out;
+    }
+
+    private void refundAccountOnCancel(MisSettlement s) {
+        BigDecimal deduct = s.getAccountDeduct();
+        if (deduct == null || deduct.signum() <= 0) {
+            return;
+        }
+        MisInsuredPerson person = personMapper.selectOne(new LambdaQueryWrapper<MisInsuredPerson>()
+                .eq(MisInsuredPerson::getInsuranceNo, s.getInsuranceNo()).last("limit 1"));
+        if (person == null && s.getIdCard() != null) {
+            person = personMapper.selectOne(new LambdaQueryWrapper<MisInsuredPerson>()
+                    .eq(MisInsuredPerson::getIdCard, s.getIdCard()).last("limit 1"));
+        }
+        if (person == null) {
+            return;
+        }
+        BigDecimal before = person.getAccountBalance() == null ? BigDecimal.ZERO : person.getAccountBalance();
+        person.setAccountBalance(before.add(deduct));
+        personMapper.updateById(person);
+    }
+
+    private void saveMessage(String msgType, String tradeNo, int success, String receiptNo, String payload) {
+        MisMessage msg = new MisMessage();
+        msg.setMsgType(msgType);
+        msg.setTradeNo(StringUtils.hasText(tradeNo) ? tradeNo : "-");
+        msg.setSuccess(success);
+        msg.setReceiptNo(receiptNo);
+        msg.setPayload(payload);
+        messageMapper.insert(msg);
+    }
+
+    private JsonNode parseJson(String body) {
+        if (!StringUtils.hasText(body)) {
+            return null;
+        }
+        try {
+            return new ObjectMapper().readTree(body);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String text(JsonNode node, String... keys) {
+        for (String key : keys) {
+            JsonNode v = node.path(key);
+            if (!v.isMissingNode() && !v.isNull() && StringUtils.hasText(v.asText())) {
+                return v.asText();
+            }
+        }
+        return null;
+    }
+
+    private MisInsuredPerson findPerson(GatewayRealTimeSettleDTO dto) {        LambdaQueryWrapper<MisInsuredPerson> w = new LambdaQueryWrapper<>();
         if (StringUtils.hasText(dto.getIdCard())) {
             w.eq(MisInsuredPerson::getIdCard, dto.getIdCard());
         } else {
