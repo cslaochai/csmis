@@ -89,6 +89,10 @@ export function upsertFiling(data) {
 export function revokeFiling(id) {
   return request.post('/filing/revoke', idBody(id))
 }
+/** 备案审核：approve=true 通过置已备案，false 驳回置已驳回 */
+export function auditFiling(id, approve) {
+  return request.post('/filing/audit', { id, approve })
+}
 /** 定点医疗机构下拉（就医医院选填源） */
 export function medinsOptions(params) {
   return request.get('/agreement/medinsOptions', { params: cleanParams(params) })

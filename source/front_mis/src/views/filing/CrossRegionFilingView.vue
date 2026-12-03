@@ -1,6 +1,6 @@
 <template>
   <div class="space-y-3">
-    <div class="his-card p-3 flex items-center justify-between">
+    <div class="his-card p-3 flex items-center justify-between gap-3 flex-wrap">
       <div class="query-grid">
         <div class="q-item"><el-input v-model="q.keyword" placeholder="姓名/参保地/就医地/就医医院" clearable @keyup.enter="search" /></div>
         <div class="q-item">
@@ -9,7 +9,7 @@
           </el-select>
         </div>
       </div>
-      <div class="flex gap-2">
+      <div class="query-grid-ops">
         <el-button type="primary" @click="search">查询</el-button>
         <el-button @click="reset">重置</el-button>
         <el-button type="success" @click="openAdd">新增备案</el-button>
@@ -18,35 +18,41 @@
 
     <div class="his-card p-3">
       <el-table :data="list" size="small" v-loading="loading" :max-height="460">
-        <el-table-column prop="name" label="姓名" width="90" />
-        <el-table-column prop="idCardMask" label="身份证号" width="160" />
-        <el-table-column label="参保地" width="120">
+        <el-table-column prop="name" label="姓名" width="65" />
+        <el-table-column prop="idCardMask" label="身份证号" width="150" />
+        <el-table-column label="参保地" width="95">
           <template #default="{ row }">
             <div>{{ row.insuranceArea || '—' }}</div>
             <div v-if="row.insuranceAreaCode" class="text-xs text-gray-400">{{ row.insuranceAreaCode }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="就医医院" width="180">
+        <el-table-column label="就医医院" width="125">
           <template #default="{ row }">
             <div>{{ row.hospital || '—' }}</div>
             <div v-if="row.medinsCode" class="text-xs text-gray-400">{{ row.medinsCode }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="fromArea" label="就医地" width="110" />
-        <el-table-column label="备案原因" width="150">
+        <el-table-column prop="fromArea" label="就医地" width="80" />
+        <el-table-column label="备案原因" width="95">
           <template #default="{ row }">{{ row.reasonLabel || row.reason || '—' }}</template>
         </el-table-column>
-        <el-table-column prop="validStart" label="生效" width="100" />
-        <el-table-column prop="validEnd" label="失效" width="100" />
-        <el-table-column label="状态" width="90">
+        <el-table-column label="有效期" width="125">
           <template #default="{ row }">
-            <el-tag size="small" :type="statusTag(row.status)">{{ row.statusLabel || statusLabel(row.status) }}</el-tag>
+            <div class="text-xs">{{ row.validStart || '—' }}</div>
+            <div class="text-xs text-gray-400">{{ row.validEnd || '—' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="140" fixed="right">
+        <el-table-column label="状态" width="75">
           <template #default="{ row }">
+            <el-tag size="small" :type="statusTag(row.status)" disable-transitions>{{ row.statusLabel || statusLabel(row.status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="150" fixed="right">
+          <template #default="{ row }">
+            <el-button v-if="Number(row.status) === 0" link type="success" @click="audit(row, true)">通过</el-button>
+            <el-button v-if="Number(row.status) === 0" link type="danger" @click="audit(row, false)">驳回</el-button>
             <el-button link type="primary" :disabled="isClosed(row.status)" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" :disabled="isClosed(row.status)" @click="revoke(row)">撤销</el-button>
+            <el-button v-if="Number(row.status) !== 0" link type="danger" :disabled="isClosed(row.status)" @click="revoke(row)">撤销</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -60,7 +66,7 @@
       <el-form :model="form" label-width="100px">
         <el-form-item label="姓名" required><el-input v-model="form.name" placeholder="参保人姓名" maxlength="64" /></el-form-item>
         <el-form-item label="身份证号" required>
-          <el-input v-model="form.idCardMask" placeholder="可输入完整号码或脱敏号，用于核验参保信息" maxlength="32" />
+          <el-input v-model="form.idCardMask" placeholder="新增填完整 18 位，编辑沿用脱敏号即可" maxlength="32" />
         </el-form-item>
         <el-form-item label="参保地" required>
           <el-cascader v-model="form.insuranceAreaCode" :options="areaTree" :props="cascaderProps"
@@ -84,7 +90,7 @@
             <el-option v-for="d in reasonDict" :key="d.dictValue" :label="d.dictLabel" :value="d.dictValue" />
           </el-select>
         </el-form-item>
-        <el-form-item label="有效期">
+        <el-form-item label="有效期" required>
           <el-date-picker v-model="validRange" type="daterange" range-separator="至" start-placeholder="生效日" end-placeholder="失效日"
             style="width:100%" value-format="YYYY-MM-DD" />
         </el-form-item>
@@ -100,7 +106,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { listFilings, upsertFiling, revokeFiling, medinsOptions } from '@/api/insurance'
+import { listFilings, upsertFiling, revokeFiling, auditFiling, medinsOptions } from '@/api/insurance'
 import { getAreaTree } from '@/api/system'
 import { loadDictDataMap, DICT_TYPE } from '@/lib/dict-cache'
 import { PAGE_SIZES } from '@/lib/pagination'
@@ -144,7 +150,8 @@ const areaTree = ref([])
 const areaNameMap = ref({})
 const medinsList = ref([])
 const medinsLoading = ref(false)
-const cascaderProps = { value: 'value', label: 'label', children: 'children', emitPath: false }
+// checkStrictly：跨省备案就医地存的是地市码（如 430100），默认只能选叶子会导致编辑回显空
+const cascaderProps = { value: 'value', label: 'label', children: 'children', emitPath: false, checkStrictly: true }
 
 function statusLabel(code) {
   const d = statusDict.value.find(x => Number(x.dictValue) === Number(code))
@@ -257,20 +264,17 @@ function idCardValid(v) {
 
 async function submit() {
   if (!form.name.trim()) return ElMessage.warning('请填写参保人姓名')
-  if (!idCardValid(form.idCardMask)) return ElMessage.warning('请填写正确的身份证号（18 位，或已脱敏号码）')
+  if (!idCardValid(form.idCardMask)) return ElMessage.warning('请填写正确的身份证号（18 位）')
+  if (!form.id && String(form.idCardMask).includes('*')) return ElMessage.warning('新增备案请填写完整 18 位身份证号，用于参保人核对')
   if (!form.insuranceAreaCode) return ElMessage.warning('请选择参保地')
   if (!form.toAreaCode) return ElMessage.warning('请选择就医地')
-  if (!form.medinsCode) return ElMessage.warning('请选择异地定点医疗机构')
+  if (!form.medinsCode && !form.hospital) return ElMessage.warning('请选择异地定点医疗机构')
   if (!form.reasonCode) return ElMessage.warning('请选择备案原因')
+  if (validRange.value?.length !== 2) return ElMessage.warning('请选择备案有效期')
 
-  if (validRange.value?.length === 2) {
-    if (validRange.value[0] >= validRange.value[1]) return ElMessage.warning('生效日必须早于失效日')
-    form.validStart = validRange.value[0]
-    form.validEnd = validRange.value[1]
-  } else {
-    form.validStart = ''
-    form.validEnd = ''
-  }
+  if (validRange.value[0] >= validRange.value[1]) return ElMessage.warning('生效日必须早于失效日')
+  form.validStart = validRange.value[0]
+  form.validEnd = validRange.value[1]
 
   // 参保地与就医地同属一省，属省内异地，提示但不阻断（跨省与省内备案口径不同）
   if (form.insuranceAreaCode.slice(0, 2) === form.toAreaCode.slice(0, 2)) {
@@ -289,6 +293,16 @@ async function revoke(row) {
   const res = await revokeFiling(row.id)
   if (!res.data?.ok) return ElMessage.warning(res.data?.error || '撤销失败')
   ElMessage.success('已撤销')
+  load()
+}
+
+async function audit(row, approve) {
+  const action = approve ? '通过' : '驳回'
+  await ElMessageBox.confirm(`确认${action} ${row.name} 的异地就医备案？`, '备案审核',
+    { type: approve ? 'success' : 'warning' })
+  const res = await auditFiling(row.id, approve)
+  if (!res.data?.ok) return ElMessage.warning(res.data?.error || '审核失败')
+  ElMessage.success(`已${action}`)
   load()
 }
 

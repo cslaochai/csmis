@@ -22,6 +22,9 @@ public class FilingUpsertDTO implements Serializable {
     private String name;
     private String idCardMask;
 
+    /** 完整证件号码（备案核对主键）；传完整 18 位时服务端生成脱敏号，列表仍只展示掩码 */
+    private String certno;
+
     /** 参保地行政区划代码（sys_area.area_code） */
     private String insuranceAreaCode;
     private String insuranceArea;

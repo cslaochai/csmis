@@ -16,4 +16,7 @@ public interface FilingService {
     ActionVO upsert(FilingUpsertDTO dto);
 
     ActionVO revoke(Long id);
+
+    /** 审核：通过置已备案，驳回置已驳回（仅审核中的记录可审） */
+    ActionVO audit(Long id, boolean approve);
 }
