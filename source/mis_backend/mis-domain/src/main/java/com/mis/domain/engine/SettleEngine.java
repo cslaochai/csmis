@@ -16,8 +16,7 @@ import java.util.List;
 @Component
 public class SettleEngine {
 
-    private static final BigDecimal ACCOUNT_RATIO = new BigDecimal("0.4");
-    private static final BigDecimal ACCOUNT_MAX = new BigDecimal("1500");
+    /** 个账支付不设单次封顶：封顶口径是参保人实时余额，由正式结算按余额现算 */
 
     public DecVO compute(List<MisFeeItem> items, String insuranceType) {
         // 参保人表 insurance_type 可能存码值（2-城镇职工 3-城乡居民）也可能是文字（经办窗口录入），先归一
@@ -54,11 +53,14 @@ public class SettleEngine {
         selfPay = selfPay.add(basePool.subtract(insurancePay));
 
         BigDecimal personalCashPay = fullySelf.add(selfPay);
+        // 职工医保：个人负担（丙类全额 + 乙类自付 + 统筹未报部分）优先由个人账户支付，余额不足部分转现金。
+        // 不按比例折算——门诊挂号/诊查费属"个账可全额支付"范围，湖南口径是「挂号调医保、只扣个账、统筹恒 0」；
+        // 余额封顶在 GatewayRealTimeSettleServiceImpl 正式结算里按参保人实时余额现算，本处只出应扣个账额度。
         BigDecimal personalAccount = z();
         BigDecimal cashPay = personalCashPay;
         if ("职工医保".equals(type)) {
-            personalAccount = personalCashPay.multiply(ACCOUNT_RATIO).min(ACCOUNT_MAX).setScale(2, RoundingMode.HALF_UP);
-            cashPay = personalCashPay.subtract(personalAccount);
+            personalAccount = personalCashPay.setScale(2, RoundingMode.HALF_UP);
+            cashPay = z();
         }
 
         DecVO d = new DecVO();
