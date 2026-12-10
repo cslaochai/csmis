@@ -69,8 +69,6 @@ mvn -DskipTests clean package
 java -jar mis-web/target/mis-backend.jar
 ```
 
-也可以在 IDE 直接运行 `com.mis.MisApplication`。
-
 - Base URL：`http://localhost:8090/mss`
 - Knife4j：`http://localhost:8090/mss/doc.html`（dev 开启，pro 关闭）
 - 生产 profile 从环境变量取真值：`MIS_DB_URL`、`MIS_DB_USERNAME`、`MIS_DB_PASSWORD`、`JWT_SECRET`、`MSS_SM4_KEY`、`MSS_CRYPTO_ENABLED`
