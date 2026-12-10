@@ -85,19 +85,20 @@ public class PersonGatewayService {
             data.put("errMsg", "报文不是合法 JSON");
             return finish("1101", null, data, false);
         }
+        String tradeNo = firstText(req, "tradeNo");
         String certno = firstText(req, "certno", "idCard", "id_card", "psn_cert_no");
         String psnNo = firstText(req, "psn_no", "insuranceNo", "insurance_no");
         String psnName = firstText(req, "psn_name", "name", "psnName");
         if (!StringUtils.hasText(certno) && !StringUtils.hasText(psnNo) && !StringUtils.hasText(psnName)) {
             data.put("errMsg", "1101 入参至少需要 certno（身份证）/psn_no（人员编号）/psn_name 之一");
-            return finish("1101", null, data, false);
+            return finish("1101", tradeNo, data, false);
         }
 
         MisInsuredPerson person = findPerson(certno, psnNo, psnName);
         if (person == null) {
             data.put("errMsg", "参保库查无此人（certno=" + nullToDash(certno)
                     + "，psn_no=" + nullToDash(psnNo) + "），未参保登记");
-            return finish("1101", null, data, false);
+            return finish("1101", tradeNo, data, false);
         }
 
         String region = StringUtils.hasText(person.getRegion()) ? person.getRegion() : LOCAL_REGION;
@@ -120,7 +121,7 @@ public class PersonGatewayService {
         data.put("psn_status_name", person.getPersonStatus() != null && person.getPersonStatus() == 1 ? "正常参保" : "停保");
         data.put("trt_begndate", LocalDate.now().withDayOfYear(1).toString());
         data.put("trt_enddate", LocalDate.now().withDayOfYear(1).plusYears(1).minusDays(1).toString());
-        return finish("1101", person.getInsuranceNo(), data, true);
+        return finish("1101", tradeNo, data, true);
     }
 
     // ==================================================================
@@ -137,6 +138,7 @@ public class PersonGatewayService {
             data.put("errMsg", "报文不是合法 JSON");
             return finish("2001", null, data, false);
         }
+        String tradeNo = firstText(req, "tradeNo");
         String certno = firstText(req, "certno", "idCard", "id_card");
         String psnNo = firstText(req, "psn_no", "insuranceNo", "insurance_no");
         String psnName = firstText(req, "psn_name", "name");
@@ -147,13 +149,13 @@ public class PersonGatewayService {
         }
         if (!StringUtils.hasText(certno) && !StringUtils.hasText(psnNo) && !StringUtils.hasText(psnName)) {
             data.put("errMsg", "2001 入参至少需要 certno（身份证）/psn_no（人员编号）/psn_name 之一");
-            return finish("2001", null, data, false);
+            return finish("2001", tradeNo, data, false);
         }
 
         MisInsuredPerson person = findPerson(certno, psnNo, psnName);
         if (person == null) {
             data.put("errMsg", "参保库查无此人，无法做待遇检查");
-            return finish("2001", null, data, false);
+            return finish("2001", tradeNo, data, false);
         }
 
         String region = StringUtils.hasText(person.getRegion()) ? person.getRegion() : LOCAL_REGION;
@@ -228,7 +230,7 @@ public class PersonGatewayService {
         data.put("trt_chk_rslt", reason);
         log.info("[2001] 待遇检查 psn_no={} med_type={} 结果={}{}", person.getInsuranceNo(), medType,
                 entitled ? "享受" : "不享受", entitled ? "" : "（" + reason + "）");
-        return finish("2001", person.getInsuranceNo(), data, true);
+        return finish("2001", tradeNo, data, true);
     }
 
     // ==================================================================
