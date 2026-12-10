@@ -668,20 +668,6 @@ CREATE TABLE IF NOT EXISTS mis_special_drug_use (
     KEY idx_sduse_person (person_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='特药使用登记';
 
-CREATE TABLE IF NOT EXISTS mis_negotiation_drug (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    drug_code        VARCHAR(32)  NOT NULL COMMENT '谈判药编码',
-    drug_name        VARCHAR(128) DEFAULT NULL COMMENT '药品名称',
-    negotiation_year VARCHAR(4)   DEFAULT NULL COMMENT '谈判年度',
-    price            DECIMAL(12,4) DEFAULT 0 COMMENT '谈判价格',
-    channel_type     VARCHAR(8)   DEFAULT '1' COMMENT '供应渠道（1-医院 2-双通道药店 3-均可）',
-    valid_start      DATE         DEFAULT NULL COMMENT '协议起',
-    valid_end        DATE         DEFAULT NULL COMMENT '协议止',
-    status           VARCHAR(8)   DEFAULT '1' COMMENT '状态（1-有效 0-已退出）',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_neg_drug (drug_code, negotiation_year),
-    KEY idx_neg_name (drug_name)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='谈判药双通道目录';
 
 -- ==================== 扩展：票据与手工报销 ====================
 

@@ -382,19 +382,6 @@ CREATE TABLE IF NOT EXISTS mis_fin_voucher_template (
     UNIQUE KEY uk_vtpl_code (template_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='凭证模板';
 
-CREATE TABLE IF NOT EXISTS mis_fin_bank_account (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    account_code     VARCHAR(32)  NOT NULL COMMENT '账户编码',
-    account_name     VARCHAR(128) DEFAULT NULL COMMENT '账户名称',
-    bank_name        VARCHAR(128) DEFAULT NULL COMMENT '开户银行',
-    bank_account     VARCHAR(64)  DEFAULT NULL COMMENT '银行账号',
-    account_type     VARCHAR(8)   DEFAULT NULL COMMENT '账户类型（1-基金支出户 2-基金收入户 3-财政专户）',
-    fund_type        VARCHAR(8)   DEFAULT NULL COMMENT '基金类型',
-    balance          DECIMAL(14,2) DEFAULT 0 COMMENT '账户余额',
-    status           VARCHAR(8)   DEFAULT '1' COMMENT '状态（1-正常 0-停用）',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_fin_account (account_code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='基金银行账户';
 
 CREATE TABLE IF NOT EXISTS mis_fin_special_account (
     id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',

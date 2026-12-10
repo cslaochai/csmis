@@ -68,12 +68,6 @@ const routes = [
         meta: { title: '转移接续/个人账户/慢特病' },
       },
       {
-        path: 'supervise/stock',
-        name: 'SuperviseStock',
-        component: () => import('@/views/stock/StockView.vue'),
-        meta: { title: '药品耗材进销存监测' },
-      },
-      {
         path: 'audit/fee',
         name: 'FeeAudit',
         component: () => import('@/views/audit/FeeAuditView.vue'),

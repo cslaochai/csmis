@@ -626,19 +626,6 @@ CREATE TABLE IF NOT EXISTS mif_audit_report (
 
 -- ==================== 扩展：飞行检查 ====================
 
-CREATE TABLE IF NOT EXISTS mif_inspection_batch (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    batch_no         VARCHAR(32)  NOT NULL COMMENT '飞检批次号',
-    batch_name       VARCHAR(128) DEFAULT NULL COMMENT '批次名称',
-    inspect_type     VARCHAR(8)   DEFAULT NULL COMMENT '检查类型（1-国家级 2-省级 3-市级）',
-    start_date       DATE         DEFAULT NULL COMMENT '检查起',
-    end_date         DATE         DEFAULT NULL COMMENT '检查止',
-    medins_count     INT          DEFAULT 0 COMMENT '受检机构数',
-    leader           VARCHAR(64)  DEFAULT NULL COMMENT '组长',
-    status           VARCHAR(8)   DEFAULT '0' COMMENT '状态（0-筹备 1-进行中 2-已结束）',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_inspbatch_no (batch_no)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='飞行检查批次';
 
 CREATE TABLE IF NOT EXISTS mif_inspection_sample (
     id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',

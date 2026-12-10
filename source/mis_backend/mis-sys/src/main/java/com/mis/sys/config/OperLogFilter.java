@@ -261,7 +261,6 @@ public class OperLogFilter extends OncePerRequestFilter {
             case "agreement" -> "定点协议";
             case "claim" -> "手工报销";
             case "stats" -> "统计报表";
-            case "stock" -> "进销存";
             case "drg" -> "DRG监管";
             case "auth" -> "系统管理";
             case "system" -> "系统管理";

@@ -234,123 +234,9 @@ CREATE TABLE IF NOT EXISTS mis_agreement (
     KEY idx_agreement_status (agreement_status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='定点医药机构协议';
 
--- ---------------------------------------------------------------------
--- mis_stock_item  药品耗材库存主档
--- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS mis_stock_item (
-    id            BIGINT       NOT NULL COMMENT '主键',
-    item_code     VARCHAR(64)  NOT NULL COMMENT '品项编码',
-    item_name     VARCHAR(128) NOT NULL COMMENT '品项名称',
-    category      VARCHAR(32)  DEFAULT NULL COMMENT '类别（西药/中成药/中草药/医用耗材）',
-    spec          VARCHAR(128) DEFAULT NULL COMMENT '规格',
-    unit          VARCHAR(32)  DEFAULT NULL COMMENT '单位',
-    yb_code       VARCHAR(64)  DEFAULT NULL COMMENT '医保编码',
-    manufacturer  VARCHAR(128) DEFAULT NULL COMMENT '生产企业',
-    stock_qty     DECIMAL(14,2) DEFAULT 0 COMMENT '当前库存数量',
-    stock_amount  DECIMAL(16,2) DEFAULT 0 COMMENT '当前库存金额',
-    avg_price     DECIMAL(14,4) DEFAULT 0 COMMENT '移动加权平均单价',
-    warn_qty      DECIMAL(14,2) DEFAULT 0 COMMENT '库存预警下限',
-    location      VARCHAR(64)  DEFAULT NULL COMMENT '库房/货位',
-    status        INT          DEFAULT 1 COMMENT '状态（1-启用 0-停用）',
-    remark        VARCHAR(500) DEFAULT NULL COMMENT '说明',
-    create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
-    create_by     VARCHAR(64)  DEFAULT NULL COMMENT '创建人姓名',
-    create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    update_by_id  BIGINT       DEFAULT NULL COMMENT '修改人ID',
-    update_by     VARCHAR(64)  DEFAULT NULL COMMENT '修改人姓名',
-    update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_stock_item_code (item_code),
-    KEY idx_stock_item_ybcode (yb_code),
-    KEY idx_stock_item_category (category)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='药品耗材库存主档';
 
--- ---------------------------------------------------------------------
--- mis_stock_txn  药品耗材进销存流水
--- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS mis_stock_txn (
-    id            BIGINT       NOT NULL COMMENT '主键',
-    txn_no        VARCHAR(64)  NOT NULL COMMENT '流水号',
-    item_id       BIGINT       DEFAULT NULL COMMENT '库存主档ID',
-    item_code     VARCHAR(64)  DEFAULT NULL COMMENT '品项编码',
-    item_name     VARCHAR(128) DEFAULT NULL COMMENT '品项名称',
-    txn_type      INT          NOT NULL COMMENT '交易类型（1-采购入库 2-销售出库 3-退药入库 4-报损出库 5-盘点调整）',
-    qty           DECIMAL(14,2) DEFAULT 0 COMMENT '数量（入库为正，出库为负）',
-    price         DECIMAL(14,4) DEFAULT 0 COMMENT '单价',
-    amount        DECIMAL(16,2) DEFAULT 0 COMMENT '金额（入库为正，出库为负）',
-    before_qty    DECIMAL(14,2) DEFAULT 0 COMMENT '变动前库存',
-    after_qty     DECIMAL(14,2) DEFAULT 0 COMMENT '变动后库存',
-    batch_no      VARCHAR(64)  DEFAULT NULL COMMENT '批次号',
-    expire_date   DATE         DEFAULT NULL COMMENT '有效期',
-    ref_no        VARCHAR(64)  DEFAULT NULL COMMENT '关联单号（结算单号/入库单号）',
-    biz_date      DATE         DEFAULT NULL COMMENT '业务日期',
-    operator      VARCHAR(64)  DEFAULT NULL COMMENT '操作人',
-    warn_msg      VARCHAR(500) DEFAULT NULL COMMENT '异常提示',
-    remark        VARCHAR(500) DEFAULT NULL COMMENT '备注',
-    create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
-    create_by     VARCHAR(64)  DEFAULT NULL COMMENT '创建人姓名',
-    create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    update_by_id  BIGINT       DEFAULT NULL COMMENT '修改人ID',
-    update_by     VARCHAR(64)  DEFAULT NULL COMMENT '修改人姓名',
-    update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_stock_txn_no (txn_no),
-    KEY idx_stock_txn_item (item_id),
-    KEY idx_stock_txn_type (txn_type),
-    KEY idx_stock_txn_ref (ref_no),
-    KEY idx_stock_txn_date (biz_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='药品耗材进销存流水';
 
--- ---------------------------------------------------------------------
--- mif_stock_check  库存盘点单
--- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS mif_stock_check (
-    id           BIGINT       NOT NULL COMMENT '主键',
-    check_no     VARCHAR(64) NOT NULL  COMMENT '盘点单号',
-    medins_code  VARCHAR(64) DEFAULT NULL COMMENT '机构编码',
-    medins_name  VARCHAR(128) DEFAULT NULL COMMENT '机构名称',
-    check_date   DATE        DEFAULT NULL COMMENT '盘点日期',
-    item_count   INT         DEFAULT 0 COMMENT '盘点品项数',
-    diff_count   INT         DEFAULT 0 COMMENT '差异品项数',
-    diff_amount  DECIMAL(16,2) DEFAULT 0 COMMENT '差异金额',
-    status       TINYINT     DEFAULT 0 COMMENT '状态（0-待盘点 1-盘点中 2-已完成 3-已复核）',
-    checker      VARCHAR(64) DEFAULT NULL COMMENT '盘点人',
-    reviewer     VARCHAR(64) DEFAULT NULL COMMENT '复核人',
-    review_time  DATETIME    DEFAULT NULL COMMENT '复核时间',
-    create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
-    create_by     VARCHAR(64)  DEFAULT NULL COMMENT '创建人姓名',
-    create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    update_by_id  BIGINT       DEFAULT NULL COMMENT '修改人ID',
-    update_by     VARCHAR(64)  DEFAULT NULL COMMENT '修改人姓名',
-    update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
-    PRIMARY KEY (id),
-    KEY idx_stock_check_no (check_no)
 
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存盘点单';
-
--- ---------------------------------------------------------------------
--- mif_stock_check_item  库存盘点明细
--- ---------------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS mif_stock_check_item (
-    id           BIGINT       NOT NULL COMMENT '主键',
-    check_no     VARCHAR(64) NOT NULL  COMMENT '盘点单号',
-    item_code    VARCHAR(64) NOT NULL  COMMENT '品项编码',
-    item_name    VARCHAR(128) DEFAULT NULL COMMENT '品项名称',
-    book_qty     DECIMAL(14,2) DEFAULT 0 COMMENT '账面数量',
-    real_qty     DECIMAL(14,2) DEFAULT 0 COMMENT '实盘数量',
-    diff_qty     DECIMAL(14,2) DEFAULT 0 COMMENT '差异数量',
-    diff_amount  DECIMAL(14,2) DEFAULT 0 COMMENT '差异金额',
-    diff_reason  VARCHAR(255) DEFAULT NULL COMMENT '差异原因',
-    create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
-    create_by     VARCHAR(64)  DEFAULT NULL COMMENT '创建人姓名',
-    create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    update_by_id  BIGINT       DEFAULT NULL COMMENT '修改人ID',
-    update_by     VARCHAR(64)  DEFAULT NULL COMMENT '修改人姓名',
-    update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
-    PRIMARY KEY (id),
-    KEY idx_stock_check_item_no (check_no)
-
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='库存盘点明细';
 
 -- ==================== 扩展：目录版本与支付限定 ====================
 
@@ -572,83 +458,10 @@ CREATE TABLE IF NOT EXISTS mis_pur_quota (
     KEY idx_purquota_medins (medins_code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='约定采购量';
 
-CREATE TABLE IF NOT EXISTS mis_pur_supplier (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    supplier_code    VARCHAR(32)  NOT NULL COMMENT '配送企业编码',
-    supplier_name    VARCHAR(128) DEFAULT NULL COMMENT '企业名称',
-    credit_code      VARCHAR(32)  DEFAULT NULL COMMENT '统一社会信用代码',
-    region           VARCHAR(64)  DEFAULT NULL COMMENT '配送区域',
-    contact_name     VARCHAR(64)  DEFAULT NULL COMMENT '联系人',
-    contact_phone    VARCHAR(32)  DEFAULT NULL COMMENT '联系电话',
-    status           VARCHAR(8)   DEFAULT '1' COMMENT '状态（1-正常 0-停用）',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_supplier_code (supplier_code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='配送企业';
 
-CREATE TABLE IF NOT EXISTS mis_pur_order (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    order_no         VARCHAR(32)  NOT NULL COMMENT '采购订单号',
-    medins_code      VARCHAR(32)  DEFAULT NULL COMMENT '采购机构',
-    supplier_code    VARCHAR(32)  DEFAULT NULL COMMENT '配送企业',
-    batch_id         BIGINT       DEFAULT NULL COMMENT '集采批次ID',
-    order_date       DATE         DEFAULT NULL COMMENT '下单日期',
-    total_amount     DECIMAL(14,2) DEFAULT 0 COMMENT '订单金额',
-    order_status     VARCHAR(8)   DEFAULT '0' COMMENT '状态（0-待确认 1-已确认 2-配送中 3-已收货 4-已取消）',
-    create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
-    create_by     VARCHAR(64)  DEFAULT NULL COMMENT '创建人姓名',
-    create_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-    update_by_id  BIGINT       DEFAULT NULL COMMENT '修改人ID',
-    update_by     VARCHAR(64)  DEFAULT NULL COMMENT '修改人姓名',
-    update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_purorder_no (order_no),
-    KEY idx_purorder_medins (medins_code)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='采购订单';
 
-CREATE TABLE IF NOT EXISTS mis_pur_order_item (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    order_id         BIGINT       NOT NULL COMMENT '订单ID',
-    item_code        VARCHAR(32)  DEFAULT NULL COMMENT '品种编码',
-    item_name        VARCHAR(128) DEFAULT NULL COMMENT '品种名称',
-    spec             VARCHAR(64)  DEFAULT NULL COMMENT '规格',
-    quantity         DECIMAL(14,2) DEFAULT 0 COMMENT '采购数量',
-    unit_price       DECIMAL(12,4) DEFAULT 0 COMMENT '单价',
-    amount           DECIMAL(14,2) DEFAULT 0 COMMENT '金额',
-    PRIMARY KEY (id),
-    KEY idx_puritem_order (order_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='采购订单明细';
 
-CREATE TABLE IF NOT EXISTS mis_pur_delivery (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    delivery_no      VARCHAR(32)  NOT NULL COMMENT '到货单号',
-    order_id         BIGINT       DEFAULT NULL COMMENT '订单ID',
-    supplier_code    VARCHAR(32)  DEFAULT NULL COMMENT '配送企业',
-    medins_code      VARCHAR(32)  DEFAULT NULL COMMENT '收货机构',
-    arrival_date     DATE         DEFAULT NULL COMMENT '到货日期',
-    quantity         DECIMAL(14,2) DEFAULT 0 COMMENT '到货数量',
-    amount           DECIMAL(14,2) DEFAULT 0 COMMENT '到货金额',
-    check_status     VARCHAR(8)   DEFAULT '0' COMMENT '验收状态（0-待验收 1-已验收 2-不合格）',
-    check_time       DATETIME     DEFAULT NULL COMMENT '验收时间',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_purdeliv_no (delivery_no),
-    KEY idx_purdeliv_order (order_id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='到货验收';
 
-CREATE TABLE IF NOT EXISTS mis_pur_settle (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    settle_no        VARCHAR(32)  NOT NULL COMMENT '采购结算单号',
-    supplier_code    VARCHAR(32)  DEFAULT NULL COMMENT '配送企业',
-    medins_code      VARCHAR(32)  DEFAULT NULL COMMENT '机构编码',
-    period           VARCHAR(7)   DEFAULT NULL COMMENT '结算账期',
-    delivery_amount  DECIMAL(14,2) DEFAULT 0 COMMENT '到货金额',
-    settle_amount    DECIMAL(14,2) DEFAULT 0 COMMENT '结算金额',
-    paid_amount      DECIMAL(14,2) DEFAULT 0 COMMENT '已付金额',
-    status           VARCHAR(8)   DEFAULT '0' COMMENT '状态（0-待结算 1-已结算 2-已付款）',
-    settle_time      DATETIME     DEFAULT NULL COMMENT '结算时间',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_pursettle_no (settle_no),
-    KEY idx_pursettle_supplier (supplier_code, period)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='采购结算';
 
 CREATE TABLE IF NOT EXISTS mis_pur_price (
     id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
@@ -678,70 +491,9 @@ CREATE TABLE IF NOT EXISTS mis_pur_progress (
 
 -- ==================== 扩展：院内药械进销存 ====================
 
-CREATE TABLE IF NOT EXISTS mis_stock_in (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    in_no            VARCHAR(32)  NOT NULL COMMENT '入库单号',
-    medins_code      VARCHAR(32)  DEFAULT NULL COMMENT '机构编码',
-    in_type          VARCHAR(8)   DEFAULT NULL COMMENT '入库类型（1-采购入库 2-退货入库 3-调拨入库 4-盘盈）',
-    item_code        VARCHAR(32)  DEFAULT NULL COMMENT '品项编码',
-    batch_no         VARCHAR(64)  DEFAULT NULL COMMENT '生产批号',
-    quantity         DECIMAL(14,2) DEFAULT 0 COMMENT '数量',
-    unit_price       DECIMAL(12,4) DEFAULT 0 COMMENT '单价',
-    amount           DECIMAL(14,2) DEFAULT 0 COMMENT '金额',
-    supplier_code    VARCHAR(32)  DEFAULT NULL COMMENT '供应商',
-    in_date          DATE         DEFAULT NULL COMMENT '入库日期',
-    operator         VARCHAR(64)  DEFAULT NULL COMMENT '经办人',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_stockin_no (in_no),
-    KEY idx_stockin_item (item_code, batch_no)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='药械入库单';
 
-CREATE TABLE IF NOT EXISTS mis_stock_out (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    out_no           VARCHAR(32)  NOT NULL COMMENT '出库单号',
-    medins_code      VARCHAR(32)  DEFAULT NULL COMMENT '机构编码',
-    out_type         VARCHAR(8)   DEFAULT NULL COMMENT '出库类型（1-领用出库 2-销售出库 3-调拨出库 4-盘亏）',
-    item_code        VARCHAR(32)  DEFAULT NULL COMMENT '品项编码',
-    batch_no         VARCHAR(64)  DEFAULT NULL COMMENT '生产批号',
-    quantity         DECIMAL(14,2) DEFAULT 0 COMMENT '数量',
-    amount           DECIMAL(14,2) DEFAULT 0 COMMENT '金额',
-    out_date         DATE         DEFAULT NULL COMMENT '出库日期',
-    operator         VARCHAR(64)  DEFAULT NULL COMMENT '经办人',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_stockout_no (out_no),
-    KEY idx_stockout_item (item_code, batch_no)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='药械出库单';
 
-CREATE TABLE IF NOT EXISTS mis_stock_batch (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    medins_code      VARCHAR(32)  NOT NULL COMMENT '机构编码',
-    item_code        VARCHAR(32)  NOT NULL COMMENT '品项编码',
-    batch_no         VARCHAR(64)  NOT NULL COMMENT '生产批号',
-    produce_date     DATE         DEFAULT NULL COMMENT '生产日期',
-    expire_date      DATE         DEFAULT NULL COMMENT '有效期至',
-    in_quantity      DECIMAL(14,2) DEFAULT 0 COMMENT '入库数量',
-    out_quantity     DECIMAL(14,2) DEFAULT 0 COMMENT '出库数量',
-    stock_quantity   DECIMAL(14,2) DEFAULT 0 COMMENT '结存数量',
-    unit_price       DECIMAL(12,4) DEFAULT 0 COMMENT '单价',
-    trace_code       VARCHAR(64)  DEFAULT NULL COMMENT '追溯码',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_stockbatch (medins_code, item_code, batch_no),
-    KEY idx_stockbatch_expire (expire_date)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='药械批次库存';
 
-CREATE TABLE IF NOT EXISTS mis_drug_batch (
-    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
-    drug_code        VARCHAR(32)  NOT NULL COMMENT '药品编码',
-    batch_no         VARCHAR(64)  NOT NULL COMMENT '生产批号',
-    produce_date     DATE         DEFAULT NULL COMMENT '生产日期',
-    expire_date      DATE         DEFAULT NULL COMMENT '有效期至',
-    manufacturer     VARCHAR(128) DEFAULT NULL COMMENT '生产企业',
-    approval_no      VARCHAR(64)  DEFAULT NULL COMMENT '批准文号',
-    trace_code       VARCHAR(64)  DEFAULT NULL COMMENT '追溯码',
-    status           VARCHAR(8)   DEFAULT '1' COMMENT '状态（1-正常 0-召回）',
-    PRIMARY KEY (id),
-    UNIQUE KEY uk_drugbatch (drug_code, batch_no)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='药品生产批号';
 
 -- ==================== 扩展：价格监测 ====================
 

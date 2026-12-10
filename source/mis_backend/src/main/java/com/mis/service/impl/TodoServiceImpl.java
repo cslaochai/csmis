@@ -319,7 +319,6 @@ public class TodoServiceImpl implements TodoService {
             case "mif_recover" -> "/supervise/recover";
             case "mis_monthly" -> "/settlement/monthly";
             case "mif_fraud_clue" -> "/supervise/fraud";
-            case "mif_stock_check" -> "/supervise/stock";
             default -> null;
         };
     }

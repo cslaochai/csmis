@@ -60,10 +60,6 @@
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-stock</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.mis</groupId>
             <artifactId>mis-sys</artifactId>
         </dependency>
     </dependencies>

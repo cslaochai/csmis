@@ -35,7 +35,6 @@ INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, pa
 (202, '参保与账户', 2, 2, 1, 'settle.insured', NULL, 'group.settle.insured', 'User', 'insured:person:list'),
 (203, '费用与目录', 2, 3, 1, 'settle.catalog', NULL, 'group.settle.catalog', 'Notebook', 'catalog:list'),
 (204, '待遇与备案', 2, 4, 1, 'settle.filing', NULL, 'group.settle.filing', 'Stamp', 'filing:list'),
-(205, '进销存', 2, 5, 1, 'settle.stock', NULL, 'group.settle.stock', 'Goods', 'stock:item:list'),
 (206, '经办看板', 2, 6, 1, 'settle.board', NULL, 'group.settle.board', 'DataBoard', 'settle:board:view'),
 (210, '监管总览', 13, 10, 1, 'supervise.overview', NULL, 'group.supervise.overview', 'DataBoard', 'supervise:dashboard:view'),
 (211, '规则与知识', 13, 11, 1, 'supervise.rule', NULL, 'group.supervise.rule', 'SetUp', 'supervise:rule:list'),
@@ -67,8 +66,6 @@ INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, pa
 (10, '定点协议管理', 203, 10, 2, '/agreement', 'agreement/AgreementView', 'agreement', 'Postcard', 'agreement:list'),
 (11, '手工报销', 204, 11, 2, '/claim', 'claim/ManualClaimView', 'claim', 'Money', 'claim:list'),
 (6, '跨省异地就医备案', 204, 6, 2, '/filing/cross-region', 'filing/CrossRegionFilingView', 'filing.crossRegion', 'Tickets', 'filing:list'),
-(33, '药品耗材进销存', 205, 33, 2, '/stock', 'stock/StockView', 'stock.manage', 'Goods', 'stock:item:list'),
-(152, '库存盘点', 205, 52, 2, '/stock/check', 'stock/StockCheckView', 'stock.check', 'Files', 'stock:check:list'),
 (8, '统计报表', 206, 8, 2, '/stats', 'stats/StatsView', 'stats', 'TrendCharts', 'stats:view'),
 (131, '监管工作台', 210, 31, 2, '/supervise/dashboard', 'supervise/SuperviseDashboard', 'supervise.dashboard', 'DataBoard', 'supervise:dashboard:view'),
 (140, '举报投诉与奖励', 210, 40, 2, '/supervise/report', 'supervise/ReportView', 'supervise.report', 'ChatDotRound', 'supervise:report:list'),
@@ -200,10 +197,6 @@ UPDATE sys_menu SET parent_id=313, sort_order=1, menu_name='门诊窗口结算' 
 
 UPDATE sys_menu SET parent_id=313, sort_order=2, menu_name='住院窗口结算'         WHERE id=22;
 
-UPDATE sys_menu SET parent_id=313, sort_order=3, menu_name='药品耗材进销存'       WHERE id=33;
-
-UPDATE sys_menu SET parent_id=313, sort_order=4, menu_name='库存盘点'             WHERE id=152;
-
 -- 定点与目录
 UPDATE sys_menu SET parent_id=320, sort_order=1, menu_name='定点协议管理'         WHERE id=10;
 
@@ -267,27 +260,21 @@ UPDATE sys_menu SET parent_id=223, sort_order=1, menu_name='操作日志'       
 UPDATE sys_menu SET parent_id=223, sort_order=2, menu_name='待办中心'             WHERE id=154;
 
 -- 4) 仅停用经办侧旧二级分组（200-206 的子页面已全部迁走）
-UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (200,201,202,203,204,205,206);
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (200,201,202,203,204,206);
 
 -- =====================================================================
 -- 菜单 v3：清理错位菜单（与 scripts/menu_v3_cleanup.sql 一致，幂等）
 -- 判定原则：菜单只对应经办机构对外的一次业务动作；
---           院内作业页（门诊/住院窗口结算、库存盘点）不再挂到局端菜单。
+--           院内作业页（门诊/住院窗口结算）不再挂到局端菜单。
 -- =====================================================================
 
 -- 1) 停用院内作业页
-UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (21,22,152);
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (21,22);
 
 -- 2) 「机构端演示」分组清空后停用
 UPDATE sys_menu SET status=0, is_visible=0 WHERE id=313;
 
--- 3) 进销存移入专项监管，口径改为「上传数据监测」
-UPDATE sys_menu SET parent_id=214, menu_name='药品耗材进销存监测', path='/supervise/stock',
-       component='stock/StockView', menu_key='supervise.stock', icon='Box', sort_order=5,
-       remark='定点机构进销存上传数据比对（上传完整性、进销存与结算量差异）'
- WHERE id=33 AND menu_key='stock.manage';
-
--- 4) 术语对齐：局端叫内设机构和人员
+-- 3) 术语对齐：局端叫内设机构和人员
 UPDATE sys_menu SET menu_name='内设机构' WHERE id=96;
 
 UPDATE sys_menu SET menu_name='人员档案' WHERE id=97;

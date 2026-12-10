@@ -19,7 +19,6 @@ import com.mis.domain.mapper.MisPendingSettleMapper;
 import com.mis.domain.mapper.MisSettlementMapper;
 import com.mis.supervise.service.PrecheckService;
 import com.mis.settle.service.SettleService;
-import com.mis.stock.service.StockService;
 import com.mis.settle.vo.BillVO;
 import com.mis.domain.vo.DecVO;
 import com.mis.catalog.vo.FeeItemVO;
@@ -53,7 +52,6 @@ public class SettleServiceImpl implements SettleService {
     private final MisFeeAuditMapper auditMapper;
     private final SettleEngine settleEngine;
     private final PrecheckService precheckService;
-    private final StockService stockService;
     private final SettleListService settleListService;
     private final MisSettlementMapper settlementMapper;
     private final MisSettleListMapper settleListMapper;
@@ -171,9 +169,6 @@ public class SettleServiceImpl implements SettleService {
                     "审核员B", 3L, 1);
         }
 
-        // 进销存联动：结算成功后按药品/耗材类明细出库
-        stockService.issueForBill(bill, itemsOf(2, bill.getId()));
-
         // 结算清单主表：生成报送用清单（幂等）
         settleListService.generate(bill, itemsOf(2, bill.getId()));
 
@@ -238,8 +233,6 @@ public class SettleServiceImpl implements SettleService {
             it.setReversed(true);
             feeItemMapper.updateById(it);
         }
-        // 进销存联动：退费红冲回补库存
-        stockService.rollbackForBill(bill.getBillNo());
         // 结算清单联动：退费后清单作废
         settleListService.voidList(bill.getId(), "退费冲正，清单作废");
         // 台账联动：窗口结算落在 mis_settlement 的那一行同步撤销，否则退费后月度申报仍会把钱算进去

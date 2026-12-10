@@ -41,7 +41,6 @@
               <el-option label="疑点稽核" value="mif_suspicion" />
               <el-option label="违规追回" value="mif_recover" />
               <el-option label="反欺诈线索" value="mif_fraud_clue" />
-              <el-option label="库存盘点" value="mif_stock_check" />
             </el-select>
           </div>
           <div class="q-item">
@@ -142,7 +141,6 @@ function typeText(t) {
     mif_suspicion: '疑点稽核',
     mif_recover: '违规追回',
     mif_fraud_clue: '反欺诈线索',
-    mif_stock_check: '库存盘点',
   }[t] || t || '其他'
 }
 

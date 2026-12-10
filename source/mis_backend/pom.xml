@@ -31,7 +31,6 @@
         <module>mis-insure</module>
         <module>mis-settle</module>
         <module>mis-supervise</module>
-        <module>mis-stock</module>
         <module>mis-sys</module>
         <module>mis-stats</module>
         <module>mis-gateway</module>
@@ -79,11 +78,6 @@
             <dependency>
                 <groupId>com.mis</groupId>
                 <artifactId>mis-supervise</artifactId>
-                <version>${project.version}</version>
-            </dependency>
-            <dependency>
-                <groupId>com.mis</groupId>
-                <artifactId>mis-stock</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
