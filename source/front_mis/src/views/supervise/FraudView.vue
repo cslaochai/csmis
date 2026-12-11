@@ -22,8 +22,8 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchModel">查询</el-button>
           <el-button @click="resetModel">重置</el-button>
-          <el-button type="success" size="small" @click="openModel">新增模型</el-button>
-          <el-button type="warning" size="small" @click="runAll">运行全部模型</el-button>
+          <el-button type="success" @click="openModel">新增模型</el-button>
+          <el-button type="warning" @click="runAll">运行全部模型</el-button>
         </div>
       </div>
     </div>
@@ -166,6 +166,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   fraudModelListPage, fraudModelUpsert, fraudModelStatus, fraudClueListPage, fraudClueRun, fraudClueHandle,
@@ -180,6 +181,7 @@ function fmt(n) {
 const models = ref([])
 const modelTotal = ref(0)
 const modelLoading = ref(false)
+const route = useRoute()
 const mq = reactive({ keyword: '', category: '', status: '', page: 1, size: 10 })
 
 async function loadModel() {
@@ -262,5 +264,11 @@ async function handleClue(row, status) {
   }
 }
 
-onMounted(() => { loadModel(); loadClue() })
+onMounted(() => {
+  // 统计报表「监管成效 · 反欺诈线索」下钻：按处置状态过滤
+  const rq = route.query
+  if (rq.cqStatus) cq.status = Number(rq.cqStatus)
+  loadModel()
+  loadClue()
+})
 </script>

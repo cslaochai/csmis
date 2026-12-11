@@ -38,6 +38,29 @@ export function excludeSuspicion(data) {
   return request.post('/supervise/suspicion/exclude', data)
 }
 
+// ---------------- 监管工单（疑点/线索/事前事中/质控统一视图） ----------------
+export function listWorkorders(params) {
+  return request.get('/supervise/workorder/listPage', { params: cleanParams(params) })
+}
+
+// ---------------- 规则中心（稽核/事前事中/质控/反欺诈统一视图） ----------------
+export function ruleCenterListPage(params) {
+  return request.get('/supervise/rule-center/listPage', { params: cleanParams(params) })
+}
+export function ruleCenterSummary() {
+  return request.get('/supervise/rule-center/summary')
+}
+/** 按来源分派启停：1-稽核 2-事前事中 3-质控 4-反欺诈 */
+export function ruleCenterChangeStatus(sourceType, id, status) {
+  switch (sourceType) {
+    case 1: return request.post('/supervise/rule/status', { id: String(id), status })
+    case 2: return request.post('/supervise/precheck/rule/status', { id: String(id), status })
+    case 3: return request.post('/supervise/quality/rule/status', { id: String(id), status })
+    case 4: return request.post('/supervise/fraud/model/status', { id: String(id), status })
+    default: return Promise.reject(new Error('未知来源类型'))
+  }
+}
+
 // ---------------- 飞检任务 ----------------
 export function listInspections(params) {
   return request.get('/supervise/inspection/listPage', { params: cleanParams(params) })

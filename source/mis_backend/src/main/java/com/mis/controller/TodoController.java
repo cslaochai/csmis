@@ -43,4 +43,12 @@ public class TodoController {
     public Result<ActionVO> handle(@RequestBody @Valid TodoHandleDTO dto) {
         return Result.success(todoService.handle(dto));
     }
+
+    /** 从业务数据补齐待办（幂等），返回本次新增条数 */
+    @PostMapping("/sync")
+    public Result<ActionVO> sync() {
+        int n = todoService.syncFromBusiness();
+        ActionVO vo = ActionVO.matched(n);
+        return Result.success(vo);
+    }
 }

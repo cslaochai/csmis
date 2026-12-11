@@ -57,4 +57,6 @@ public class TodoVO implements Serializable {
 
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
+    /** 前端跳转路由（按业务类型映射，便于待办直达单据） */
+    private String route;
 }

@@ -1,6 +1,7 @@
 package com.mis.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -16,6 +17,7 @@ import com.mis.mapper.MisInsuredPersonMapper;
 import com.mis.mapper.MisMessageMapper;
 import com.mis.mapper.MisSettlementMapper;
 import com.mis.service.SettlementGatewayService;
+import com.mis.service.SettleListService;
 import com.mis.vo.DayBillItemVO;
 import com.mis.vo.ReceiptVO;
 import com.mis.vo.SettlementVO;
@@ -45,19 +47,22 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     private final PolicyEngine policyEngine;
     private final MisProperties properties;
     private final ObjectMapper objectMapper;
+    private final SettleListService settleListService;
 
     public SettlementGatewayServiceImpl(MisSettlementMapper settlementMapper,
                                         MisMessageMapper messageMapper,
                                         MisInsuredPersonMapper personMapper,
                                         PolicyEngine policyEngine,
                                         MisProperties properties,
-                                        ObjectMapper objectMapper) {
+                                        ObjectMapper objectMapper,
+                                        SettleListService settleListService) {
         this.settlementMapper = settlementMapper;
         this.messageMapper = messageMapper;
         this.personMapper = personMapper;
         this.policyEngine = policyEngine;
         this.properties = properties;
         this.objectMapper = objectMapper;
+        this.settleListService = settleListService;
     }
 
     @Override
@@ -110,6 +115,23 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
                     "重复上传，已按原回执幂等返回", replyTime);
         }
 
+        // 2.5) 同一结算清单号已在本平台落过单。mis_settlement 上 settlement_no 是唯一键，
+        //      若不做这层判断，撤销后重报会直接撞唯一约束抛成 500（联调实测就是这么失败的）。
+        //      真实业务里「撤销报盘 → 修正后重报」是标准流程，必须能受理：
+        //        · 原单已撤销（status=2）→ 在原单上恢复受理，换新流水号与回执号，清掉撤销时间
+        //        · 原单仍在保（status=1）→ 同单不同流水的重复上报，明确业务拒绝
+        MisSettlement existByNo = bySettlementNo(settlementNo);
+        boolean revived = false;
+        if (existByNo != null) {
+            if (existByNo.getStatus() != null && existByNo.getStatus() == 2) {
+                revived = true;
+            } else {
+                return fail("结算清单号 " + settlementNo + " 已存在有效结算单（流水 "
+                        + existByNo.getTradeNo() + "），请先撤销该笔再重新报盘",
+                        dto, replyTime, rawPayload);
+            }
+        }
+
         // 3) 参保校验（非阻断告警）
         String warn = null;
         String idCard = dto.getPatient() == null ? null : dto.getPatient().getIdCard();
@@ -128,8 +150,8 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         // 4) 平台独立核定统筹
         BigDecimal poolConfirm = policyEngine.confirmPool(insuranceType, encounterType, total);
 
-        // 5) 落平台侧结算单
-        MisSettlement s = new MisSettlement();
+        // 5) 落平台侧结算单（撤销后重报则在原单上恢复受理，不另起一行撞唯一键）
+        MisSettlement s = revived ? existByNo : new MisSettlement();
         s.setTradeNo(dto.getTradeNo());
         s.setSettlementNo(settlementNo);
         s.setFixMedinsCode(StringUtils.hasText(dto.getFixMedinsCode())
@@ -152,17 +174,33 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         s.setBillDate(LocalDate.now());
         s.setWarnMsg(warn);
         s.setRawPayload(rawPayload);
-        settlementMapper.insert(s);
+        if (revived) {
+            // 复活的单必须是"在保"状态：cancelTime 置空让 MyBatis-Plus 忽略该字段，
+            // 再由 wrapper 显式写 NULL —— 否则对象里带的旧撤销时间会被 update 原样写回去。
+            s.setCancelTime(null);
+            settlementMapper.update(s, new LambdaUpdateWrapper<MisSettlement>()
+                    .eq(MisSettlement::getId, s.getId())
+                    .set(MisSettlement::getCancelTime, null));
+        } else {
+            settlementMapper.insert(s);
+        }
 
-        String receiptNo = "YBZ" + LocalDate.now().format(DAY) + String.format("%06d", s.getId());
+        String receiptNo = "YBZ" + LocalDate.now().format(DAY) + String.format("%06d", s.getId())
+                + (revived ? "R" : "");
         s.setReceiptNo(receiptNo);
         settlementMapper.updateById(s);
+
+        // 平台受理即补建对应清单：保证清单号=受理流水，月度对账两侧笔笔可对
+        settleListService.ensureFromSettlement(s);
 
         // 6) 报文台账
         saveMessage("2304", dto.getTradeNo(), null, 1, receiptNo, null, rawPayload);
 
         return successReceipt(dto, receiptNo, settlementNo, poolConfirm,
-                "医保结算经办平台已接收结算信息（模拟医保局核心系统回执）" + (warn == null ? "" : "；告警：" + warn),
+                (revived
+                        ? "撤销后重新报盘，已在原结算单上恢复受理（回执号重出）"
+                        : "医保结算经办平台已接收结算信息（模拟医保局核心系统回执）")
+                        + (warn == null ? "" : "；告警：" + warn),
                 replyTime);
     }
 
@@ -188,6 +226,9 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         original.setStatus(2);
         original.setCancelTime(LocalDateTime.now());
         settlementMapper.updateById(original);
+
+        // 2305 撤销 → 对应清单同步作废（4102 撤回同口径）
+        settleListService.voidBySettlementNo(original.getSettlementNo(), "撤销报盘，清单作废");
 
         // 冲正退个账：2301 实时结算扣过的个账必须原额退回参保人余额，否则撤销后患者的钱凭空消失。
         // 2304 报盘单 account_deduct=0，天然跳过。
@@ -292,6 +333,15 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         }
         return settlementMapper.selectOne(new LambdaQueryWrapper<MisSettlement>()
                 .eq(MisSettlement::getTradeNo, tradeNo).last("limit 1"));
+    }
+
+    /** 按结算清单号找已有结算单：settlement_no 是唯一键，撤销后重报必须命中这一行。 */
+    private MisSettlement bySettlementNo(String settlementNo) {
+        if (!StringUtils.hasText(settlementNo)) {
+            return null;
+        }
+        return settlementMapper.selectOne(new LambdaQueryWrapper<MisSettlement>()
+                .eq(MisSettlement::getSettlementNo, settlementNo).last("limit 1"));
     }
 
     private void saveMessage(String msgType, String tradeNo, String origTradeNo, int success,

@@ -33,7 +33,7 @@
     <div class="his-card p-3">
       <div class="flex items-center justify-between mb-2">
         <div class="font-semibold text-[15px] text-[#0B3B66]">疑点稽核 <el-tag size="small" type="warning">本页待核实 {{ pending }}</el-tag></div>
-        <el-button type="primary" size="small" :loading="running" @click="onRunAudit">
+        <el-button type="primary" :loading="running" @click="onRunAudit">
           <el-icon class="mr-1"><VideoPlay /></el-icon>一键稽核
         </el-button>
       </div>
@@ -75,6 +75,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { listSuspicions, runAudit } from '@/api/supervise'
 import { PAGE_SIZES } from '@/lib/pagination'
@@ -85,6 +86,7 @@ const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const running = ref(false)
+const route = useRoute()
 const q = reactive({ keyword: '', ruleType: '', status: '', bizSource: '', page: 1, size: 10 })
 
 const pending = computed(() => list.value.filter((x) => x.status === '待核实').length)
@@ -126,5 +128,13 @@ function statusType(s) {
   return { 待核实: 'warning', 已确认: 'danger', 已排除: 'info' }[s] || 'info'
 }
 
-onMounted(load)
+onMounted(() => {
+  if (route.query.bizNo) {
+    q.keyword = String(route.query.bizNo)
+    q.status = ''
+  }
+  // 统计报表「监管成效 · 疑点」下钻：按处置状态过滤
+  if (route.query.status) q.status = String(route.query.status)
+  load()
+})
 </script>

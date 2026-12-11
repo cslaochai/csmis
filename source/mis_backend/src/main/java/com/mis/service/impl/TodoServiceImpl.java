@@ -7,7 +7,21 @@ import com.mis.common.base.PageVO;
 import com.mis.dto.TodoHandleDTO;
 import com.mis.dto.TodoQueryDTO;
 import com.mis.entity.SysTodo;
+import com.mis.entity.MisPendingSettle;
+import com.mis.entity.MisFeeAudit;
+import com.mis.entity.MisRecon;
+import com.mis.entity.MisSettleList;
+import com.mis.entity.MisMonthly;
+import com.mis.entity.MifSuspicion;
+import com.mis.entity.MifRecover;
 import com.mis.mapper.SysTodoMapper;
+import com.mis.mapper.MisPendingSettleMapper;
+import com.mis.mapper.MisFeeAuditMapper;
+import com.mis.mapper.MisReconMapper;
+import com.mis.mapper.MisSettleListMapper;
+import com.mis.mapper.MisMonthlyMapper;
+import com.mis.mapper.MifSuspicionMapper;
+import com.mis.mapper.MifRecoverMapper;
 import com.mis.service.TodoService;
 import com.mis.vo.ActionVO;
 import com.mis.vo.TodoVO;
@@ -32,6 +46,13 @@ import java.util.Map;
 public class TodoServiceImpl implements TodoService {
 
     private final SysTodoMapper todoMapper;
+    private final MisPendingSettleMapper pendingMapper;
+    private final MisFeeAuditMapper auditMapper;
+    private final MisReconMapper reconMapper;
+    private final MisSettleListMapper settleListMapper;
+    private final MisMonthlyMapper monthlyMapper;
+    private final MifSuspicionMapper suspicionMapper;
+    private final MifRecoverMapper recoverMapper;
 
     /** 静态门面：业务模块可直接调用，无需注入本 Service */
     private static TodoService facade;
@@ -192,9 +213,113 @@ public class TodoServiceImpl implements TodoService {
         return ActionVO.ok();
     }
 
+    @Override
+    public int syncFromBusiness() {
+        int n = 0;
+
+        // 1) 待结算业务（经办窗口）
+        for (MisPendingSettle p : pendingMapper.selectList(new LambdaQueryWrapper<MisPendingSettle>()
+                .eq(MisPendingSettle::getStatus, 1))) {
+            n += created(push("mis_settle_pending",
+                    "待结算：" + (p.getPatientName() == null ? "" : p.getPatientName()) + " " + p.getBizNo(),
+                    "mis_pending_settle", p.getId(), p.getBizNo(), "经办员A", 2L, 1));
+        }
+
+        // 2) 费用审核
+        for (MisFeeAudit a : auditMapper.selectList(new LambdaQueryWrapper<MisFeeAudit>()
+                .eq(MisFeeAudit::getStatus, "待审核"))) {
+            n += created(push("mis_fee_audit",
+                    "费用审核待办：" + a.getBillNo() + " " + (a.getReason() == null ? "" : a.getReason()),
+                    "mis_fee_audit", a.getId(), a.getBillNo(), "审核员B", 3L, 1));
+        }
+
+        // 3) 账期待对账
+        for (MisRecon r : reconMapper.selectList(new LambdaQueryWrapper<MisRecon>()
+                .eq(MisRecon::getStatus, "待对账"))) {
+            n += created(push("mis_recon", r.getPeriod() + " 账期待对账",
+                    "mis_recon", r.getId(), r.getPeriod(), "基金财务", 4L, 2));
+        }
+
+        // 4) 结算清单待质控（对应 4104 质控结果下发前的节点）
+        for (MisSettleList l : settleListMapper.selectList(new LambdaQueryWrapper<MisSettleList>()
+                .eq(MisSettleList::getCheckStatus, 0))) {
+            n += created(push("mis_settle_list", "结算清单待质控：" + l.getListNo(),
+                    "mis_settle_list", l.getId(), l.getListNo(), "审核员B", 3L, 2));
+        }
+        // 4.1) 质控退回的清单：待经办科室整改重传（与待质控分开计数）
+        for (MisSettleList l : settleListMapper.selectList(new LambdaQueryWrapper<MisSettleList>()
+                .eq(MisSettleList::getCheckStatus, 2))) {
+            n += created(push("mis_settle_list_rect", "清单退回整改：" + l.getListNo(),
+                    "mis_settle_list", l.getId(), l.getListNo(), "经办员A", 2L, 1));
+        }
+
+        // 5) 监管疑点待核实
+        for (MifSuspicion s : suspicionMapper.selectList(new LambdaQueryWrapper<MifSuspicion>()
+                .eq(MifSuspicion::getStatus, "待核实"))) {
+            n += created(push("mif_suspicion",
+                    "疑点稽核待核实：" + s.getSuspicionNo() + " " + (s.getReason() == null ? "" : s.getReason()),
+                    "mif_suspicion", s.getId(), s.getSuspicionNo(), "审核员B", 3L, 1));
+        }
+
+        // 6) 违规资金待追回
+        for (MifRecover r : recoverMapper.selectList(new LambdaQueryWrapper<MifRecover>()
+                .eq(MifRecover::getStatus, "待追回"))) {
+            n += created(push("mif_recover",
+                    "违规资金待追回：" + r.getRecoverNo() + " " + (r.getRecoverAmount() == null ? "" : r.getRecoverAmount()),
+                    "mif_recover", r.getId(), r.getRecoverNo(), "审核员B", 3L, 1));
+        }
+
+        // 7) 月度结算节点：已申报待审核 / 已审核待拨付
+        for (MisMonthly m : monthlyMapper.selectList(new LambdaQueryWrapper<MisMonthly>()
+                .in(MisMonthly::getStatus, 1, 2))) {
+            String title = m.getStatus() == 1
+                    ? "月度结算待审核：" + m.getMonth()
+                    : "月度拨付待执行：" + m.getMonth();
+            n += created(push("mis_monthly", title, "mis_monthly", m.getId(), m.getMonth(), "基金财务", 4L, 1));
+        }
+        return n;
+    }
+
+    @Override
+    public Map<String, Long> countOpenByType() {
+        Map<String, Long> m = new HashMap<>();
+        for (SysTodo t : todoMapper.selectList(new LambdaQueryWrapper<SysTodo>()
+                .in(SysTodo::getStatus, 0, 1))) {
+            if (t.getTodoType() != null) {
+                m.merge(t.getTodoType(), 1L, Long::sum);
+            }
+        }
+        return m;
+    }
+
+    /** 推送成功返回 1，重复/失败返回 0 */
+    private int created(Long id) {
+        return id == null ? 0 : 1;
+    }
+
     private TodoVO toVO(SysTodo e) {
         TodoVO vo = new TodoVO();
         BeanUtils.copyProperties(e, vo);
+        vo.setRoute(routeOf(e.getBizType()));
         return vo;
+    }
+
+    /** 业务类型 → 前端路由（让待办能直接点进单据） */
+    private String routeOf(String bizType) {
+        if (bizType == null) {
+            return null;
+        }
+        return switch (bizType) {
+            case "mis_pending_settle", "mis_settle_pending" -> "/settlement/gateway";
+            case "mis_bill", "mis_settlement" -> "/settlement/bill";
+            case "mis_fee_audit" -> "/audit/fee";
+            case "mis_recon" -> "/reconciliation";
+            case "mis_settle_list", "mis_settle_list_rect" -> "/settle/list";
+            case "mif_suspicion" -> "/supervise/suspicion";
+            case "mif_recover" -> "/supervise/recover";
+            case "mis_monthly" -> "/settlement/monthly";
+            case "mif_fraud_clue" -> "/supervise/fraud";
+            default -> null;
+        };
     }
 }

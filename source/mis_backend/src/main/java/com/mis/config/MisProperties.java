@@ -34,6 +34,8 @@ public class MisProperties {
     public static class Audit {
         /** 质量保证金预留比例（占申报统筹） */
         private BigDecimal reserveRatio = new BigDecimal("0.05");
+        /** 月拨付比例（申报统筹按此比例月结，余量纳入年度清算） */
+        private BigDecimal monthlyRatio = new BigDecimal("0.95");
         /** 结算单号末位命中即判违规的数字 */
         private List<Integer> refuseTailDigits = new ArrayList<>();
         /** 命中单据的扣款比例（占该单统筹，1.0=全额拒付） */

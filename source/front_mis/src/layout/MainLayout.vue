@@ -77,6 +77,13 @@
       </el-aside>
 
       <el-main class="app-main">
+        <!-- 统计报表下钻：明细页顶部固定返回条，回跳时保留原页签与区间 -->
+        <div v-if="isDrillDown" class="drill-back-bar">
+          <el-button plain @click="backToStats">
+            <el-icon class="mr-1"><ArrowLeft /></el-icon>返回统计报表
+          </el-button>
+          <span v-if="drillLabel" class="drill-back-label">下钻：{{ drillLabel }}</span>
+        </div>
         <router-view />
       </el-main>
     </el-container>
@@ -119,6 +126,20 @@ const auth = useAuthStore()
 
 const activeMenu = computed(() => route.path)
 const pageTitle = computed(() => route.meta?.title || '医保结算经办平台')
+
+// ========== 统计报表下钻：返回条 ==========
+// 只有带 from=stats 的跳转才显示，普通菜单进入的页面不受影响
+const isDrillDown = computed(() => route.query.from === 'stats')
+const drillLabel = computed(() => String(route.query.drill || ''))
+function backToStats() {
+  router.push({
+    path: '/stats',
+    query: {
+      tab: route.query.tab || 'overview',
+      rangeDays: route.query.rangeDays || '30',
+    },
+  })
+}
 
 /**
  * 面包屑：按当前路径在菜单树里回溯，产出「顶级域 › 业务分组 › 页面」。
@@ -458,5 +479,18 @@ async function onChangePassword() {
 .app-main {
   background: #f2f7fb;
   padding: 16px;
+}
+
+/* 下钻返回条：贴在内容区顶部，不抢页面自身查询卡片的位置 */
+.drill-back-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.drill-back-label {
+  font-size: 12px;
+  color: #6b8aa6;
 }
 </style>

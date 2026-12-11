@@ -26,7 +26,7 @@
     <div class="his-card p-3">
       <div class="flex items-center justify-between mb-2">
         <div class="font-semibold text-[15px] text-[#0B3B66]">监管知识库 <el-tag size="small" type="success">{{ enabled }} 启用</el-tag></div>
-        <el-button type="primary" size="small" @click="openEdit()">新增知识</el-button>
+        <el-button type="primary" @click="openEdit()">新增知识</el-button>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
         <el-table-column prop="kbCode" label="知识编码" width="150" />

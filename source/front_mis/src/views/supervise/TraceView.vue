@@ -50,8 +50,8 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchCode">查询</el-button>
           <el-button @click="resetCode">重置</el-button>
-          <el-button type="success" size="small" @click="openRegister()">登记追溯码</el-button>
-          <el-button type="warning" size="small" @click="openBillVerify()">按结算单核验</el-button>
+          <el-button type="success" @click="openRegister()">登记追溯码</el-button>
+          <el-button type="warning" @click="openBillVerify()">按结算单核验</el-button>
         </div>
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">追溯码台账</div>

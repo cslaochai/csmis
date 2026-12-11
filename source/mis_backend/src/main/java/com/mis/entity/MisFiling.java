@@ -27,6 +27,8 @@ public class MisFiling implements Serializable {
 
     private String name;
     private String idCardMask;
+    /** 证件号码（备案库权威匹配键；老数据只有掩码时按姓名兜底） */
+    private String certno;
     private String insuranceArea;
     private String hospital;
     private String reason;

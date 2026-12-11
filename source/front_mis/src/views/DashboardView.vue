@@ -1,5 +1,25 @@
 <template>
   <div class="space-y-4">
+    <!-- 业务主线 -->
+    <div class="his-card p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div class="font-semibold text-[15px] text-[#0B3B66]">业务主线</div>
+        <div class="text-[12px] text-gray-400">结算单 → 结算清单 → 平台台账 → 对账 → 申报 → 拨付 → 年终清算</div>
+      </div>
+      <div class="flex items-center gap-2 flex-wrap">
+        <template v-for="(s, i) in steps" :key="s.label">
+          <div class="flow-step" @click="go(s.path)">
+            <div class="text-[12px] text-gray-500">{{ s.label }}</div>
+            <div class="amount-strong !text-[16px]">{{ s.key && summary.todo[s.key] != null ? summary.todo[s.key] : '›' }}</div>
+          </div>
+          <span v-if="i < steps.length - 1" class="text-gray-300">→</span>
+        </template>
+      </div>
+      <div v-if="summary.todo.reconcile" class="text-[12px] text-[#DC2626] mt-2">
+        本月有 {{ summary.todo.reconcile }} 个账期未对账，未完成对账不能申报月度结算。
+      </div>
+    </div>
+
     <!-- KPI -->
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
       <StatCard label="今日结算笔数" :value="summary.kpi.todayCount" icon="Tickets" color="#1269B5" />
@@ -15,20 +35,20 @@
         <div class="font-semibold text-[15px] mb-3 text-[#0B3B66]">待办事项</div>
         <div class="space-y-3">
           <div class="flex items-center justify-between p-3 rounded-lg bg-[#E8F1FA]">
-            <div><div class="text-[13px] font-medium">待结算业务</div><div class="text-[11px] text-gray-500">门诊 + 住院</div></div>
-            <el-button type="primary" link @click="go('/settlement/outpatient')">{{ summary.todo.pendingSettle }} 笔 ›</el-button>
+            <div><div class="text-[13px] font-medium">报盘与接口台账</div><div class="text-[11px] text-gray-500">机构上传 / 回执 / 重传</div></div>
+            <el-button type="primary" link @click="go('/settlement/gateway')">查看 ›</el-button>
           </div>
           <div class="flex items-center justify-between p-3 rounded-lg bg-[#FEF3C7]">
             <div><div class="text-[13px] font-medium">费用审核</div><div class="text-[11px] text-gray-500">含乙/丙类明细</div></div>
             <el-button type="warning" link @click="go('/audit/fee')">{{ summary.todo.audit }} 条 ›</el-button>
           </div>
           <div class="flex items-center justify-between p-3 rounded-lg bg-[#FCE7F3]">
-            <div><div class="text-[13px] font-medium">待清算对账</div><div class="text-[11px] text-gray-500">与医保中心</div></div>
+            <div><div class="text-[13px] font-medium">待结算对账</div><div class="text-[11px] text-gray-500">与医保中心</div></div>
             <el-button type="danger" link @click="go('/reconciliation')">{{ summary.todo.reconcile }} 期 ›</el-button>
           </div>
           <div class="flex items-center justify-between p-3 rounded-lg bg-gray-50">
-            <div><div class="text-[13px] font-medium">已退费</div><div class="text-[11px] text-gray-500">本期冲正</div></div>
-            <span class="text-gray-500 text-[13px]">{{ summary.todo.refund }} 笔</span>
+            <div><div class="text-[13px] font-medium">清单待质控</div><div class="text-[11px] text-gray-500">上传清单 4104 回写</div></div>
+            <el-button type="success" link @click="go('/settle/list')">{{ summary.todo.listCheck ?? 0 }} 张 ›</el-button>
           </div>
           <div class="flex items-center justify-between p-3 rounded-lg bg-[#FEF9C3]">
             <div><div class="text-[13px] font-medium">待核实监管疑点</div><div class="text-[11px] text-gray-500">规则引擎稽核</div></div>
@@ -73,6 +93,15 @@ import { dashboardSummary } from '@/api/insurance'
 const router = useRouter()
 const summary = reactive({ kpi: {}, todo: {}, recentBills: [] })
 
+const steps = [
+  { label: '机构上传', key: null, path: '/settlement/gateway' },
+  { label: '清单待质控', key: 'listCheck', path: '/settle/list' },
+  { label: '待对账', key: 'reconcile', path: '/reconciliation' },
+  { label: '月度申报', key: null, path: '/settlement/monthly' },
+  { label: '基金拨付', key: null, path: '/settlement/monthly' },
+  { label: '年终清算', key: null, path: '/settlement/monthly' },
+]
+
 function fmt(n) {
   return (n ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
@@ -87,3 +116,18 @@ onMounted(async () => {
   Object.assign(summary, res.data)
 })
 </script>
+
+<style scoped>
+.flow-step {
+  min-width: 92px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #f0f6fc;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.flow-step:hover {
+  background: #e3effa;
+}
+</style>

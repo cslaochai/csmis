@@ -17,31 +17,19 @@ const routes = [
         path: 'dashboard',
         name: 'Dashboard',
         component: () => import('@/views/DashboardView.vue'),
-        meta: { title: '经办工作台' },
-      },
-      {
-        path: 'settlement/outpatient',
-        name: 'OutpatientSettle',
-        component: () => import('@/views/settlement/OutpatientSettleView.vue'),
-        meta: { title: '门诊医保结算' },
-      },
-      {
-        path: 'settlement/inpatient',
-        name: 'InpatientSettle',
-        component: () => import('@/views/settlement/InpatientSettleView.vue'),
-        meta: { title: '住院医保结算' },
+        meta: { title: '工作台' },
       },
       {
         path: 'settlement/bill',
         name: 'SettleBill',
         component: () => import('@/views/settlement/SettleBillView.vue'),
-        meta: { title: '结算单管理' },
+        meta: { title: '结算单据' },
       },
       {
         path: 'settlement/gateway',
         name: 'GatewaySettle',
         component: () => import('@/views/settlement/GatewaySettleView.vue'),
-        meta: { title: '机构报盘接收' },
+        meta: { title: '报盘与接口台账' },
       },
       {
         path: 'settlement/monthly',
@@ -59,13 +47,13 @@ const routes = [
         path: 'settle/list',
         name: 'SettleList',
         component: () => import('@/views/settlement/SettleListView.vue'),
-        meta: { title: '结算清单' },
+        meta: { title: '医保结算清单' },
       },
       {
         path: 'settle/catalog',
         name: 'CatalogSplit',
         component: () => import('@/views/settlement/CatalogSplitView.vue'),
-        meta: { title: '目录分表管理' },
+        meta: { title: '目录分表' },
       },
       {
         path: 'insured/person',
@@ -80,18 +68,6 @@ const routes = [
         meta: { title: '转移接续/个人账户/慢特病' },
       },
       {
-        path: 'stock',
-        name: 'Stock',
-        component: () => import('@/views/stock/StockView.vue'),
-        meta: { title: '药品耗材进销存' },
-      },
-      {
-        path: 'stock/check',
-        name: 'StockCheck',
-        component: () => import('@/views/stock/StockCheckView.vue'),
-        meta: { title: '库存盘点' },
-      },
-      {
         path: 'audit/fee',
         name: 'FeeAudit',
         component: () => import('@/views/audit/FeeAuditView.vue'),
@@ -101,7 +77,7 @@ const routes = [
         path: 'catalog',
         name: 'Catalog',
         component: () => import('@/views/catalog/CatalogView.vue'),
-        meta: { title: '三大目录与对照' },
+        meta: { title: '医保目录与对照' },
       },
       {
         path: 'filing/cross-region',
@@ -113,7 +89,7 @@ const routes = [
         path: 'reconciliation',
         name: 'Reconciliation',
         component: () => import('@/views/reconciliation/ReconciliationView.vue'),
-        meta: { title: '清算对账' },
+        meta: { title: '结算对账' },
       },
       {
         path: 'stats',
@@ -131,7 +107,7 @@ const routes = [
         path: 'claim',
         name: 'ManualClaim',
         component: () => import('@/views/claim/ManualClaimView.vue'),
-        meta: { title: '手工报销' },
+        meta: { title: '零星报销' },
       },
       // ---------------- 基金监管 ----------------
       {
@@ -145,6 +121,18 @@ const routes = [
         name: 'SuperviseRule',
         component: () => import('@/views/supervise/RuleView.vue'),
         meta: { title: '规则配置' },
+      },
+      {
+        path: 'supervise/workorder',
+        name: 'SuperviseWorkorder',
+        component: () => import('@/views/supervise/WorkorderView.vue'),
+        meta: { title: '监管工单' },
+      },
+      {
+        path: 'supervise/rule-center',
+        name: 'SuperviseRuleCenter',
+        component: () => import('@/views/supervise/RuleCenterView.vue'),
+        meta: { title: '规则中心' },
       },
       {
         path: 'supervise/suspicion',
@@ -180,13 +168,13 @@ const routes = [
         path: 'supervise/fraud',
         name: 'SuperviseFraud',
         component: () => import('@/views/supervise/FraudView.vue'),
-        meta: { title: '大数据反欺诈' },
+        meta: { title: '反欺诈模型' },
       },
       {
         path: 'supervise/precheck',
         name: 'SupervisePrecheck',
         component: () => import('@/views/supervise/PrecheckView.vue'),
-        meta: { title: '事前提醒/事中拦截' },
+        meta: { title: '事前提醒与事中审核' },
       },
       {
         path: 'supervise/report',
@@ -204,7 +192,7 @@ const routes = [
         path: 'supervise/random',
         name: 'SuperviseRandom',
         component: () => import('@/views/supervise/RandomView.vue'),
-        meta: { title: '双随机一公开' },
+        meta: { title: '双随机检查' },
       },
       {
         path: 'supervise/selfcheck',
@@ -271,13 +259,13 @@ const routes = [
         path: 'system/dept',
         name: 'SystemDept',
         component: () => import('@/views/system/DeptView.vue'),
-        meta: { title: '科室管理' },
+        meta: { title: '内设机构' },
       },
       {
         path: 'system/employee',
         name: 'SystemEmployee',
         component: () => import('@/views/system/EmployeeView.vue'),
-        meta: { title: '员工管理' },
+        meta: { title: '人员档案' },
       },
     ],
   },

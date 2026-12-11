@@ -150,6 +150,13 @@ export function deleteEmployeeQualification(id) {
   return request.delete('/system/employee/qualification/deleteById', { params: { id } })
 }
 
+// ========== 行政区划（只读，参保地/就医地级联选择器数据源） ==========
+
+/** maxLevel：1-省 2-市 3-区县，默认 3；跨省备案取 2 */
+export function getAreaTree(maxLevel = 3) {
+  return request.get('/system/area/tree', { params: { maxLevel } })
+}
+
 // ========== 字典管理 ==========
 
 export function getDictTypeList() {
@@ -265,6 +272,11 @@ export function handleTodo(data) {
   return request.post('/system/todo/handle', data)
 }
 
+/** 从业务数据同步待办（幂等） */
+export function syncTodos() {
+  return request.post('/system/todo/sync')
+}
+
 // ========== 结算清单 ==========
 
 export function listSettleLists(params) {
@@ -275,6 +287,11 @@ export function getSettleListDetail(id) {
   return request.get(`/settle/list/detail/${id}`)
 }
 
+/** 清单质控回写（4104）：checkStatus 1-通过 2-退回整改 */
+export function checkSettleList(id, checkStatus, reason) {
+  return request.post('/settle/list/check', null, { params: cleanParams({ id, checkStatus, reason }) })
+}
+
 // ========== 目录分表（药品/诊疗/耗材） ==========
 
 export function listCatalogSplit(params) {
@@ -283,32 +300,6 @@ export function listCatalogSplit(params) {
 
 export function catalogSplitStats() {
   return request.get('/settle/catalog/stats')
-}
-
-// ========== 库存盘点 ==========
-
-export function listStockChecks(params) {
-  return request.get('/stock/check/listPage', { params: cleanParams(params) })
-}
-
-export function createStockCheck(params) {
-  return request.post('/stock/check/create', null, { params: cleanParams(params) })
-}
-
-export function getStockCheckItems(checkNo) {
-  return request.get('/stock/check/items', { params: { checkNo } })
-}
-
-export function submitStockCheckItems(data) {
-  return request.post('/stock/check/submitItems', data)
-}
-
-export function finishStockCheck(checkNo) {
-  return request.post('/stock/check/finish', null, { params: { checkNo } })
-}
-
-export function reviewStockCheck(checkNo, pass, opinion) {
-  return request.post('/stock/check/review', null, { params: { checkNo, pass, opinion } })
 }
 
 // ========== 个人账户划入（缴费记录驱动） ==========

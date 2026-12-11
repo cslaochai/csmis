@@ -6,14 +6,14 @@ import request, { cleanParams } from './request'
 
 const idBody = (id) => ({ id: String(id) })
 
-// ---------------- 经办工作台 ----------------
+// ---------------- 工作台 ----------------
 export function dashboardSummary() {
   return request.get('/workbench/summary')
 }
 
 // ---------------- 统计报表 ----------------
-export function statsData() {
-  return request.get('/workbench/stats')
+export function statsData(config) {
+  return request.get('/workbench/stats', { ...config })
 }
 
 // ---------------- 结算单 ----------------
@@ -89,13 +89,34 @@ export function upsertFiling(data) {
 export function revokeFiling(id) {
   return request.post('/filing/revoke', idBody(id))
 }
+/** 备案审核：approve=true 通过置已备案，false 驳回置已驳回 */
+export function auditFiling(id, approve) {
+  return request.post('/filing/audit', { id, approve })
+}
+/** 定点医疗机构下拉（就医医院选填源） */
+export function medinsOptions(params) {
+  return request.get('/agreement/medinsOptions', { params: cleanParams(params) })
+}
 
-// ---------------- 清算对账 ----------------
+// ---------------- 结算对账（申报前置校验） ----------------
 export function listReconciliation(params) {
   return request.get('/recon/listPage', { params: cleanParams(params) })
 }
+/** 执行账期对账校验（3201 对总账口径；账期未建档时自动建） */
 export function doReconcile(period) {
   return request.post('/recon/doReconcile', { period })
+}
+/** 对明细账：逐笔配对结果（3202 口径） */
+export function reconDetail(period) {
+  return request.get('/recon/detail', { params: { period } })
+}
+/** 差异核实结论落库，账期置为已对账 */
+export function confirmDiff(period, remark) {
+  return request.post('/recon/confirmDiff', null, { params: cleanParams({ period, remark }) })
+}
+/** 催报清单：台账有、清单无的单据（只提示，不代机构造清单） */
+export function missingLists(period) {
+  return request.get('/recon/missingLists', { params: { period } })
 }
 
 // ---------------- 费用合规性审核 ----------------

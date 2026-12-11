@@ -72,6 +72,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { feeAuditList, auditPass, auditReject, auditAppeal, auditReview, auditConfer } from '@/api/insurance'
 import { PAGE_SIZES } from '@/lib/pagination'
@@ -80,6 +81,7 @@ const list = ref([])
 const total = ref(0)
 const loading = ref(false)
 const batch = ref('todo')
+const route = useRoute()
 const q = reactive({ keyword: '', payClass: '', status: '待审核', page: 1, size: 10 })
 
 const pending = computed(() => list.value.filter((x) => x.status === '待审核').length)
@@ -129,5 +131,17 @@ async function confer(row) {
   const res = await auditConfer({ id: row.id, conferOpinion: value })
   if (res.data.ok) { ElMessage.success('已合议终裁'); load() } else ElMessage.warning(res.data.error || '失败')
 }
-onMounted(load)
+onMounted(() => {
+  if (route.query.bizNo) {
+    q.keyword = String(route.query.bizNo)
+    q.status = ''
+  }
+  // 统计报表「监管成效」下钻：按审核状态过滤，并切到「全部」避免被默认待审核盖掉
+  if (route.query.batch === 'all') batch.value = 'all'
+  if (route.query.status) {
+    q.status = String(route.query.status)
+    batch.value = 'all'
+  }
+  load()
+})
 </script>

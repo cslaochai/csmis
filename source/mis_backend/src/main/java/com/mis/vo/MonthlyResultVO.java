@@ -28,6 +28,12 @@ public class MonthlyResultVO implements Serializable {
     private BigDecimal payableAmount;
     /** 实际已拨付 */
     private BigDecimal allocatedAmount;
+    /** 本月已日拨付（月结算时扣减） */
+    private BigDecimal dailyAllocAmount;
+    /** 月拨付比例 */
+    private BigDecimal monthlyRatio;
+    /** 未按月拨付、纳入年度清算的余量 */
+    private BigDecimal unallocatedAmount;
 
     private List<MonthlyDeductVO> deducts;
     private List<AllocationVO> allocations;

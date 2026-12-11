@@ -16,7 +16,7 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="search">查询</el-button>
           <el-button @click="reset">重置</el-button>
-          <el-button type="success" size="small" @click="openAdd">登记举报</el-button>
+          <el-button type="success" @click="openAdd">登记举报</el-button>
         </div>
       </div>
     </div>

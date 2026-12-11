@@ -30,7 +30,7 @@
     <div class="his-card p-3">
       <div class="flex items-center justify-between mb-2">
         <div class="font-semibold text-[15px] text-[#0B3B66]">飞检任务 <el-tag size="small" type="warning">检查中 {{ runningCount }}</el-tag></div>
-        <el-button type="primary" size="small" @click="openEdit()">新增任务</el-button>
+        <el-button type="primary" @click="openEdit()">新增任务</el-button>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
         <el-table-column prop="inspectionNo" label="任务单号" width="170" />

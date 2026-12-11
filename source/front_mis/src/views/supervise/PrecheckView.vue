@@ -22,8 +22,8 @@
         <div class="query-grid-ops">
           <el-button type="primary" @click="searchRule">查询</el-button>
           <el-button @click="resetRule">重置</el-button>
-          <el-button type="success" size="small" @click="openRule">新增规则</el-button>
-          <el-button type="warning" size="small" @click="evaluate">运行事前/事中评估</el-button>
+          <el-button type="success" @click="openRule">新增规则</el-button>
+          <el-button type="warning" @click="evaluate">运行事前/事中评估</el-button>
         </div>
       </div>
     </div>
@@ -185,6 +185,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   precheckRuleListPage, precheckRuleUpsert, precheckRuleStatus, precheckResultListPage, precheckEvaluate, precheckResultHandle,
@@ -192,6 +193,7 @@ import {
 import { PAGE_SIZES } from '@/lib/pagination'
 import { TRIGGER_STAGES, RISK_LEVELS, RULE_CATEGORIES, stageText, riskText, riskType, blockType } from './precheckMeta'
 
+const route = useRoute()
 const rules = ref([])
 const ruleTotal = ref(0)
 const ruleLoading = ref(false)
@@ -270,5 +272,12 @@ async function handleResult(row) {
   }
 }
 
-onMounted(() => { loadRule(); loadResult() })
+onMounted(() => {
+  // 统计报表「监管成效 · 事前事中」下钻：按处理状态过滤命中结果
+  if (route.query.handleStatus !== undefined && route.query.handleStatus !== '') {
+    cq.handleStatus = Number(route.query.handleStatus)
+  }
+  loadRule()
+  loadResult()
+})
 </script>

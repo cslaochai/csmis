@@ -29,7 +29,7 @@
             发现问题明细
             <el-tag size="small" type="danger" class="ml-2">涉及金额合计 {{ fmt(detail.totalAmount) }} 元</el-tag>
           </div>
-          <el-button v-if="detail.task.status === '检查中'" size="small" type="primary" @click="openAdd">录入问题</el-button>
+          <el-button v-if="detail.task.status === '检查中'" type="primary" @click="openAdd">录入问题</el-button>
         </div>
         <el-table :data="detail.items" size="small">
           <el-table-column prop="problemType" label="问题类型" width="120" />

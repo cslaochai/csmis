@@ -2,11 +2,11 @@
 -- 演示用测试人员；HIS 患者若不在此处，2304 上传会按报文中的险种兜底接收并给出告警，参保查询则返回未参保。
 INSERT IGNORE INTO mis_insured_person
 (id_card, insurance_no, name, gender, insurance_type, person_status, account_balance, region) VALUES
-('430102199001011234', '430100001', '张三', '男', '2', 1, 3200.50, '长沙市'),
-('430102198505056789', '430100002', '李四', '女', '3', 1, 0.00,    '长沙市'),
-('430102197012121234', '430100003', '王五', '男', '2', 1, 1500.00, '长沙市'),
-('430121200006069999', '430100004', '赵六', '女', '3', 1, 0.00,    '长沙市'),
-('43010219660606001X', '430100005', '孙七', '男', '2', 0, 80.00,  '长沙市');
+('430102199001011234', '430100001', '张三', '1', '2', 1, 3200.50, '长沙市'),
+('430102198505056789', '430100002', '李四', '2', '3', 1, 0.00,    '长沙市'),
+('430102197012121234', '430100003', '王五', '1', '2', 1, 1500.00, '长沙市'),
+('430121200006069999', '430100004', '赵六', '2', '3', 1, 0.00,    '长沙市'),
+('43010219660606001X', '430100005', '孙七', '1', '2', 0, 80.00,  '长沙市');
 
 -- =====================================================================
 -- 系统基础铺底（仿 HIS 02-铺底基础数据）：科室 / 角色 / 菜单 / 角色菜单 / 员工 / 岗位 / 字典 / 配置
@@ -34,9 +34,7 @@ INSERT IGNORE INTO sys_role (id, role_code, role_name, role_type, data_scope, so
 
 -- 菜单（目录=1，菜单=2；component 对应 front_mss/src/views 下路径）
 
-
 -- 系统管理按钮权限码（menu_type=3，v-perm 显隐用；后端鉴权仍是接口白名单口径）
-
 
 -- ===========================================================
 -- 菜单：三级结构
@@ -60,7 +58,6 @@ INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, pa
 (202, '参保与账户', 2, 2, 1, 'settle.insured', NULL, 'group.settle.insured', 'User', 'insured:person:list'),
 (203, '费用与目录', 2, 3, 1, 'settle.catalog', NULL, 'group.settle.catalog', 'Notebook', 'catalog:list'),
 (204, '待遇与备案', 2, 4, 1, 'settle.filing', NULL, 'group.settle.filing', 'Stamp', 'filing:list'),
-(205, '进销存', 2, 5, 1, 'settle.stock', NULL, 'group.settle.stock', 'Goods', 'stock:item:list'),
 (206, '经办看板', 2, 6, 1, 'settle.board', NULL, 'group.settle.board', 'DataBoard', 'settle:board:view'),
 (210, '监管总览', 13, 10, 1, 'supervise.overview', NULL, 'group.supervise.overview', 'DataBoard', 'supervise:dashboard:view'),
 (211, '规则与知识', 13, 11, 1, 'supervise.rule', NULL, 'group.supervise.rule', 'SetUp', 'supervise:rule:list'),
@@ -92,8 +89,6 @@ INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, pa
 (10, '定点协议管理', 203, 10, 2, '/agreement', 'agreement/AgreementView', 'agreement', 'Postcard', 'agreement:list'),
 (11, '手工报销', 204, 11, 2, '/claim', 'claim/ManualClaimView', 'claim', 'Money', 'claim:list'),
 (6, '跨省异地就医备案', 204, 6, 2, '/filing/cross-region', 'filing/CrossRegionFilingView', 'filing.crossRegion', 'Tickets', 'filing:list'),
-(33, '药品耗材进销存', 205, 33, 2, '/stock', 'stock/StockView', 'stock.manage', 'Goods', 'stock:item:list'),
-(152, '库存盘点', 205, 52, 2, '/stock/check', 'stock/StockCheckView', 'stock.check', 'Files', 'stock:check:list'),
 (8, '统计报表', 206, 8, 2, '/stats', 'stats/StatsView', 'stats', 'TrendCharts', 'stats:view'),
 (131, '监管工作台', 210, 31, 2, '/supervise/dashboard', 'supervise/SuperviseDashboard', 'supervise.dashboard', 'DataBoard', 'supervise:dashboard:view'),
 (140, '举报投诉与奖励', 210, 40, 2, '/supervise/report', 'supervise/ReportView', 'supervise.report', 'ChatDotRound', 'supervise:report:list'),
@@ -161,7 +156,6 @@ INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
 
 -- 审核员：工作台 + 结算单 + 月度 + 费用审核 + 统计报表
 
-
 -- 员工岗位（角色 × 科室，每人恰好一条 is_primary=1）
 INSERT IGNORE INTO sys_employee_post (id, employee_id, role_id, dept_id, is_primary, effective_date) VALUES (1, 1, 1, 1, 1, '2026-01-01'), (2, 2, 2, 2, 1, '2026-01-01'), (3, 3, 3, 3, 1, '2026-01-01');
 
@@ -203,16 +197,12 @@ INSERT IGNORE INTO mif_audit_rule (id, rule_code, rule_name, rule_type, target, 
 
 -- 基金监管菜单（目录=13，子菜单 131-135）
 
-
 -- 新接入模块菜单（结算清单 / 目录分表 / 库存盘点 / 操作日志 / 待办中心）
-
 
 -- 基金监管角色授权：经办管理员全量 + 审核员监管全量
 
-
 -- 新接入模块角色授权：结算清单/目录分表/库存盘点 → 经办管理员 + 经办员；操作日志/待办中心 → 经办管理员 + 审核员
 -- 注意：子菜单必须连父目录一起授权，否则菜单树挂不上（父级缺失时子菜单不显示）
-
 
 -- 知识库铺底（两库之知识库示例条目）
 INSERT IGNORE INTO mif_knowledge (id, kb_code, kb_name, kb_type, content, source, status) VALUES
@@ -335,7 +325,6 @@ INSERT IGNORE INTO mif_precheck_rule (id, rule_code, rule_name, trigger_stage, r
 (12, 'PRE-012', '空刷医保卡提醒',  'in_settle', 3, '存在费用明细但结算金额几乎为零，疑似空刷医保卡', 1, '空刷医保卡', '{"minAmount":1}', 1, '结算关口校验费用与金额匹配性'),
 (13, 'PRE-013', '丙类入统筹提醒',  'in_settle', 2, '含丙类（自费）项目且仍发生统筹支付，涉嫌串换项目', 1, '丙类入统筹', '{"minAmount":200}', 1, '结算关口比对自费项目与统筹支付');
 
-
 -- ==================== 补齐表结构铺底 ====================
 
 -- 平台公共：行政区划
@@ -361,8 +350,7 @@ INSERT IGNORE INTO sys_api_template (id, api_code, api_name, api_direction, mess
 INSERT IGNORE INTO sys_todo (id, todo_type, todo_title, biz_type, biz_id, biz_no, assignee, assignee_id, assign_dept, priority, status) VALUES
 (1, 'mif_suspicion', '疑点稽核待处理：同一参保人短期内多次住院', 'mif_suspicion', 1, 'YC202611010001', '审核员B', 3, '基金监管科', 1, 0),
 (2, 'mif_fraud_clue', '反欺诈线索待核查：冒名就医', 'mif_fraud_clue', 1, 'CL20261101000001', '审核员B', 3, '基金监管科', 1, 0),
-(3, 'mis_fee_audit', '费用审核待办：丙类项目需确认', 'mis_fee_audit', 1, 'YL20261101000001', '审核员B', 3, '费用审核科', 2, 0),
-(4, 'mif_stock_check', '库存盘点待复核', 'mif_stock_check', 1, 'PD202611010001', '审核员B', 3, '药械科', 2, 0);
+(3, 'mis_fee_audit', '费用审核待办：丙类项目需确认', 'mis_fee_audit', 1, 'YL20261101000001', '审核员B', 3, '费用审核科', 2, 0);
 
 -- 平台公共：站内通知
 INSERT IGNORE INTO sys_notice (id, notice_title, notice_type, notice_content, receiver, receiver_id, read_flag, send_time) VALUES
@@ -456,17 +444,235 @@ INSERT IGNORE INTO mif_credit_detail (id, subject_type, subject_code, subject_na
 (2, 1, 'H4301000002', '康民大药房', '违规扣分', -12.00, 76.00, 'mif_suspicion', 'YC20261001002', '串换项目且刷卡时间异常', '2026-10-18 14:30:00', '稽核员A'),
 (3, 2, 'YB001', '王建国', '守信加分', 2.00, 90.00, 'mif_audit', 'SH20261001001', '连续12个月费用审核零驳回', '2026-10-25 09:00:00', '系统自动');
 
--- 基金监管：盘点单
-INSERT IGNORE INTO mif_stock_check (id, check_no, medins_code, medins_name, check_date, item_count, diff_count, diff_amount, status, checker, reviewer, review_time) VALUES
-(1, 'PD202611010001', 'H4301000001', '长沙市麓康医院', '2026-11-01', 12, 2, 156.80, 2, '药械管理员', NULL, NULL),
-(2, 'PD202610280001', 'H4301000001', '长沙市麓康医院', '2026-10-28', 15, 1, 42.00, 3, '药械管理员', '审核员B', '2026-10-29 10:00:00');
-
--- 基金监管：盘点明细
-INSERT IGNORE INTO mif_stock_check_item (id, check_no, item_code, item_name, book_qty, real_qty, diff_qty, diff_amount, diff_reason) VALUES
-(1, 'PD202611010001', 'YP0001', '阿莫西林胶囊', 58.00, 60.00, 2.00, 25.00, '出库未登记'),
-(2, 'PD202611010001', 'YP0004', '奥美拉唑肠溶胶囊', 30.00, 25.00, -5.00, 134.00, '近效期报损未过账'),
-(3, 'PD202610280001', 'YP0002', '头孢克肟分散片', 120.00, 118.00, -2.00, 37.20, '盘点差异待核');
-
 -- 基金监管：行政处罚
 INSERT IGNORE INTO mif_penalty (id, penalty_no, medins_code, medins_name, penalty_type, penalty_reason, penalty_amount, penalty_date, decision_doc, status) VALUES
 (1, 'CF20261001001', 'H4301000002', '康民大药房', '暂停', '经查实串换项目、虚构门诊费用，情节严重', 20000.00, '2026-10-22', '湘医保罚〔2026〕1号', 2);
+
+-- ===========================================================
+-- 菜单 v2 迁移（与 scripts/menu_v2_upgrade.sql 同源，幂等，可重复执行）
+-- 前置：上面已插入旧菜单与授权；本段把结构收敛为 7 域 / 20 分组 / 44 页面
+-- ===========================================================
+-- ===========================================================
+-- 菜单 v2：按国家平台「医保业务基础 + 医疗待遇 + 基金监管」的真实域划分重组
+-- 幂等：UPDATE 定值 / INSERT IGNORE；可重复执行
+--
+-- 域：综合看板 / 参保服务 / 结算清算 / 定点与目录 / 基金财务 / 医保基金监管 / 系统管理
+--
+-- 说明：监管 6 组（210-215）、系统 4 组（220-223）沿用原 id（menu_key 有唯一索引，
+--       新建同键分组会被 IGNORE，且原授权正好继续有效）；只停用经办侧 7 个旧组。
+-- ===========================================================
+
+-- 1) 顶级域：新增 4 个，复用 2/13/9
+INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, path, component, menu_key, icon, permission) VALUES
+(1004, '综合看板',   0,  5, 1, 'board',   NULL, 'board',   'DataBoard',     NULL),
+(1000, '参保服务',   0, 10, 1, 'insured', NULL, 'insured', 'User',          NULL),
+(1001, '定点与目录', 0, 30, 1, 'org',     NULL, 'org',     'OfficeBuilding',NULL),
+(1002, '基金财务',   0, 40, 1, 'finance', NULL, 'finance', 'Wallet',        NULL);
+
+UPDATE sys_menu SET menu_name='结算清算', path='settle', menu_key='settle', icon='Money', sort_order=20, menu_type=1, permission=NULL WHERE id=2;
+UPDATE sys_menu SET menu_name='医保基金监管', sort_order=50 WHERE id=13;
+UPDATE sys_menu SET sort_order=90 WHERE id=9;
+
+-- 2) 新增经办侧二级分组（3xx/4xx 段）
+INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, path, component, menu_key, icon, permission) VALUES
+(400, '看板与报表',  1004, 1, 1, 'board.report',   NULL, 'group.board.report',   'TrendCharts',     NULL),
+(300, '参保与账户',  1000, 1, 1, 'insured.account',NULL, 'group.insured.account','UserFilled',      NULL),
+(301, '待遇与备案',  1000, 2, 1, 'insured.filing', NULL, 'group.insured.filing', 'Stamp',           NULL),
+(310, '审核与结算',  2,    1, 1, 'settle.audit',   NULL, 'group.settle.audit',   'DocumentChecked', NULL),
+(311, '清算与对账',  2,    2, 1, 'settle.recon',   NULL, 'group.settle.recon',   'DataAnalysis',    NULL),
+(312, '个人报销',    2,    3, 1, 'settle.claim',   NULL, 'group.settle.claim',   'Money',           NULL),
+(313, '机构端演示',  2,    4, 1, 'settle.demo',    NULL, 'group.settle.demo',    'Monitor',         NULL),
+(320, '定点管理',    1001, 1, 1, 'org.agreement',  NULL, 'group.org.agreement',  'Postcard',        NULL),
+(321, '目录管理',    1001, 2, 1, 'org.catalog',    NULL, 'group.org.catalog',    'Notebook',        NULL),
+(330, '结算与拨付',  1002, 1, 1, 'finance.settle', NULL, 'group.finance.settle', 'Money',           NULL);
+
+--    沿用原 id 的监管/系统分组：恢复启用并调整排序（若曾被停用）
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=1 WHERE id=210;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=2 WHERE id=211;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=3 WHERE id=212;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=4 WHERE id=213;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=5 WHERE id=214;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=6 WHERE id=215;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=1 WHERE id=220;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=2 WHERE id=221;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=3 WHERE id=222;
+UPDATE sys_menu SET status=1, is_visible=1, sort_order=4 WHERE id=223;
+
+-- 3) 三级页面：归位到新分组，同时按真实口径改名
+-- 综合看板
+UPDATE sys_menu SET parent_id=400, sort_order=1, menu_name='经办工作台' WHERE id=1;
+UPDATE sys_menu SET parent_id=400, sort_order=2, menu_name='统计报表'   WHERE id=8;
+-- 参保服务
+UPDATE sys_menu SET parent_id=300, sort_order=1, menu_name='参保人管理'          WHERE id=31;
+UPDATE sys_menu SET parent_id=300, sort_order=2, menu_name='转移接续/账户/慢特病' WHERE id=32;
+UPDATE sys_menu SET parent_id=301, sort_order=1, menu_name='跨省异地就医备案'     WHERE id=6;
+-- 结算清算
+UPDATE sys_menu SET parent_id=310, sort_order=1, menu_name='医保结算清单'         WHERE id=150;
+UPDATE sys_menu SET parent_id=310, sort_order=2, menu_name='结算单据'             WHERE id=23;
+UPDATE sys_menu SET parent_id=310, sort_order=3, menu_name='费用审核'             WHERE id=4;
+UPDATE sys_menu SET parent_id=310, sort_order=4, menu_name='报盘与接口台账'       WHERE id=24;
+UPDATE sys_menu SET parent_id=311, sort_order=1, menu_name='清算对账'             WHERE id=7;
+UPDATE sys_menu SET parent_id=312, sort_order=1, menu_name='零星报销（手工报销）' WHERE id=11;
+UPDATE sys_menu SET parent_id=313, sort_order=1, menu_name='门诊窗口结算'         WHERE id=21;
+UPDATE sys_menu SET parent_id=313, sort_order=2, menu_name='住院窗口结算'         WHERE id=22;
+-- 定点与目录
+UPDATE sys_menu SET parent_id=320, sort_order=1, menu_name='定点协议管理'         WHERE id=10;
+UPDATE sys_menu SET parent_id=321, sort_order=1, menu_name='医保目录与对照'       WHERE id=5;
+UPDATE sys_menu SET parent_id=321, sort_order=2, menu_name='目录分表'             WHERE id=151;
+-- 基金财务
+UPDATE sys_menu SET parent_id=330, sort_order=1, menu_name='月度结算管理'         WHERE id=25;
+UPDATE sys_menu SET parent_id=330, sort_order=2, menu_name='日拨付管理'           WHERE id=26;
+-- 基金监管（沿用 210-215）
+UPDATE sys_menu SET parent_id=210, sort_order=1, menu_name='监管工作台'           WHERE id=131;
+UPDATE sys_menu SET parent_id=210, sort_order=2, menu_name='举报投诉与奖励'       WHERE id=140;
+UPDATE sys_menu SET parent_id=211, sort_order=1, menu_name='规则配置'             WHERE id=132;
+UPDATE sys_menu SET parent_id=211, sort_order=2, menu_name='知识库'               WHERE id=136;
+UPDATE sys_menu SET parent_id=212, sort_order=1, menu_name='疑点稽核'             WHERE id=133;
+UPDATE sys_menu SET parent_id=212, sort_order=2, menu_name='飞检任务'             WHERE id=134;
+UPDATE sys_menu SET parent_id=212, sort_order=3, menu_name='违规追回'             WHERE id=135;
+UPDATE sys_menu SET parent_id=213, sort_order=1, menu_name='事前提醒与事中审核'   WHERE id=139;
+UPDATE sys_menu SET parent_id=213, sort_order=2, menu_name='反欺诈模型'           WHERE id=138;
+UPDATE sys_menu SET parent_id=213, sort_order=3, menu_name='DRG/DIP支付监管'      WHERE id=141;
+UPDATE sys_menu SET parent_id=214, sort_order=1, menu_name='结算清单质控'         WHERE id=144;
+UPDATE sys_menu SET parent_id=214, sort_order=2, menu_name='药品追溯码监管'       WHERE id=145;
+UPDATE sys_menu SET parent_id=214, sort_order=3, menu_name='双随机检查'           WHERE id=142;
+UPDATE sys_menu SET parent_id=214, sort_order=4, menu_name='自查自纠'             WHERE id=143;
+UPDATE sys_menu SET parent_id=215, sort_order=1, menu_name='信用管理'             WHERE id=137;
+-- 系统管理（沿用 220-223）
+UPDATE sys_menu SET parent_id=220, sort_order=1, menu_name='用户管理'             WHERE id=91;
+UPDATE sys_menu SET parent_id=220, sort_order=2, menu_name='角色管理'             WHERE id=92;
+UPDATE sys_menu SET parent_id=220, sort_order=3, menu_name='菜单管理'             WHERE id=93;
+UPDATE sys_menu SET parent_id=221, sort_order=1, menu_name='岗位管理'             WHERE id=94;
+UPDATE sys_menu SET parent_id=221, sort_order=2, menu_name='科室管理'             WHERE id=96;
+UPDATE sys_menu SET parent_id=221, sort_order=3, menu_name='员工管理'             WHERE id=97;
+UPDATE sys_menu SET parent_id=222, sort_order=1, menu_name='字典管理'             WHERE id=95;
+UPDATE sys_menu SET parent_id=223, sort_order=1, menu_name='操作日志'             WHERE id=153;
+UPDATE sys_menu SET parent_id=223, sort_order=2, menu_name='待办中心'             WHERE id=154;
+
+-- 4) 仅停用经办侧旧二级分组（200-206 的子页面已全部迁走）
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (200,201,202,203,204,206);
+
+-- 5) 角色授权：只补新加的顶级/分组（原页面授权保留）
+--    admin：全部新节点
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1132,1,1004),(1133,1,1000),(1134,1,1001),(1135,1,1002),
+(1136,1,400),(1137,1,300),(1138,1,301),(1139,1,310),(1140,1,311),(1141,1,312),(1142,1,313),
+(1143,1,320),(1144,1,321),(1145,1,330);
+
+--    经办员：业务域，不含费用审核、监管、系统管理、机构端演示
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1156,2,1004),(1157,2,1000),(1158,2,1001),(1159,2,1002),
+(1160,2,400),(1161,2,300),(1162,2,301),(1163,2,310),(1164,2,311),(1165,2,312),
+(1166,2,320),(1167,2,321),(1168,2,330);
+
+--    经办员不再持有 4 个机构端演示页
+DELETE FROM sys_role_menu WHERE role_id=2 AND menu_id IN (21,22);
+
+--    审核员：结算审核 + 监管全域（210-215 授权原本就在，仅补 310）
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1169,3,310);
+
+-- 6) 清理早期试验写入的空授权（指向不存在的 340-353）
+DELETE FROM sys_role_menu WHERE menu_id BETWEEN 340 AND 353;
+
+-- =====================================================================
+-- 菜单 v3：清理错位菜单（与 scripts/menu_v3_cleanup.sql 一致，幂等）
+-- 判定原则：菜单只对应经办机构对外的一次业务动作；
+--           院内作业页（门诊/住院窗口结算、库存盘点）不再挂到局端菜单。
+-- =====================================================================
+
+-- 1) 停用院内作业页
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (21,22);
+DELETE rm FROM sys_role_menu rm WHERE rm.menu_id IN (21,22);
+
+-- 2) 「机构端演示」分组清空后停用
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id=313;
+DELETE rm FROM sys_role_menu rm WHERE rm.menu_id=313;
+
+-- 4) 术语对齐：局端叫内设机构和人员
+UPDATE sys_menu SET menu_name='内设机构' WHERE id=96;
+UPDATE sys_menu SET menu_name='人员档案' WHERE id=97;
+
+-- 5) 进销存监测补审核员授权（id 无自增，显式指定）
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id)
+SELECT 1170, r.id, 33 FROM sys_role r WHERE r.role_code='MSS_AUDITOR' AND r.status=1;
+
+-- 6) 性别字典：与 HIS 主系统同一口径（1-男 2-女 9-未知）
+INSERT INTO sys_dict_type (id,dict_type,dict_name,status,dict_source,remark)
+SELECT 15,'sys_gender','性别',1,1,'与 HIS 统一：1-男 2-女 9-未知' FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_type t WHERE t.dict_type='sys_gender');
+INSERT INTO sys_dict_data (id,dict_type,dict_label,dict_value,dict_sort,is_default,status,dict_source)
+SELECT 5336,'sys_gender','男','1',1,1,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='sys_gender' AND d.dict_value='1');
+INSERT INTO sys_dict_data (id,dict_type,dict_label,dict_value,dict_sort,is_default,status,dict_source)
+SELECT 5337,'sys_gender','女','2',2,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='sys_gender' AND d.dict_value='2');
+INSERT INTO sys_dict_data (id,dict_type,dict_label,dict_value,dict_sort,is_default,status,dict_source)
+SELECT 5338,'sys_gender','未知','9',3,0,1,1 FROM DUAL
+ WHERE NOT EXISTS (SELECT 1 FROM sys_dict_data d WHERE d.dict_type='sys_gender' AND d.dict_value='9');
+
+-- =====================================================================
+-- 菜单 v4：三大业务域收敛（与 scripts/menu_v4_domain_merge.sql 一致，幂等）
+-- 门户 / 医保结算经办 / 医保基金监管 + 系统管理独立；参保、定点目录、财务并入经办
+-- =====================================================================
+
+-- 1) 顶级域：定名、排序、启用
+UPDATE sys_menu SET menu_name='门户',         sort_order=5,  status=1, is_visible=1 WHERE id=1004;
+UPDATE sys_menu SET menu_name='医保结算经办', sort_order=10, status=1, is_visible=1, menu_type=1, permission=NULL WHERE id=2;
+UPDATE sys_menu SET menu_name='医保基金监管', sort_order=20, status=1, is_visible=1 WHERE id=13;
+UPDATE sys_menu SET menu_name='系统管理',     sort_order=90, status=1, is_visible=1 WHERE id=9;
+
+-- 2) 门户直属页面：去掉 400 中间分组，工作台 / 统计报表直接挂门户
+UPDATE sys_menu SET parent_id=1004, sort_order=1, menu_name='工作台'   WHERE id=1;
+UPDATE sys_menu SET parent_id=1004, sort_order=2, menu_name='统计报表' WHERE id=8;
+
+-- 3) 经办(2) 二级分组：改挂经办顶级，按业务流排序
+UPDATE sys_menu SET parent_id=2, sort_order=1, menu_name='参保与账户' WHERE id=300;
+UPDATE sys_menu SET parent_id=2, sort_order=2, menu_name='待遇与备案' WHERE id=301;
+UPDATE sys_menu SET parent_id=2, sort_order=3, menu_name='审核与结算' WHERE id=310;
+UPDATE sys_menu SET parent_id=2, sort_order=4, menu_name='清算与对账' WHERE id=311;
+UPDATE sys_menu SET parent_id=2, sort_order=5, menu_name='个人报销'   WHERE id=312;
+UPDATE sys_menu SET parent_id=2, sort_order=6, menu_name='定点与目录' WHERE id=320;
+UPDATE sys_menu SET parent_id=2, sort_order=7, menu_name='结算与拨付' WHERE id=330;
+
+-- 4) 页面归位：目录两条从 321 并入 320
+UPDATE sys_menu SET parent_id=320, sort_order=1, menu_name='定点协议管理'   WHERE id=10;
+UPDATE sys_menu SET parent_id=320, sort_order=2, menu_name='医保目录与对照' WHERE id=5;
+UPDATE sys_menu SET parent_id=320, sort_order=3, menu_name='目录分表'       WHERE id=151;
+
+-- 5) 停用撤销的旧顶级、被合并分组与门户中间分组
+UPDATE sys_menu SET status=0, is_visible=0 WHERE id IN (1000,1001,1002,321,400);
+
+-- 6) 授权清理：撤销旧顶级、被合并分组与门户中间分组的角色授权
+DELETE FROM sys_role_menu WHERE menu_id IN (1000,1001,1002,321,400);
+
+-- 7) 授权兜底：经办顶级与分组按角色补齐
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1180,1,2),(1181,1,300),(1182,1,301),(1183,1,310),(1184,1,311),(1185,1,312),(1186,1,320),(1187,1,330);
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1188,2,2),(1189,2,300),(1190,2,301),(1191,2,310),(1192,2,311),(1193,2,312),(1194,2,320),(1195,2,330);
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1196,3,2),(1197,3,310);
+
+-- =====================================================================
+-- 菜单 v5：监管工单统一入口（与 scripts/menu_v5_workorder.sql 一致，幂等）
+-- =====================================================================
+INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, path, component, menu_key, icon, permission) VALUES
+(146, '监管工单', 212, 1, 2, '/supervise/workorder', 'supervise/WorkorderView', 'supervise.workorder', 'Tickets', 'supervise:workorder:list');
+UPDATE sys_menu SET sort_order=2 WHERE id=133;
+UPDATE sys_menu SET sort_order=3 WHERE id=134;
+UPDATE sys_menu SET sort_order=4 WHERE id=135;
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1198,1,146),
+(1199,3,146);
+
+-- =====================================================================
+-- 菜单 v6：规则中心（与 scripts/menu_v6_rule_center.sql 一致，幂等）
+-- =====================================================================
+INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, sort_order, menu_type, path, component, menu_key, icon, permission) VALUES
+(147, '规则中心', 211, 1, 2, '/supervise/rule-center', 'supervise/RuleCenterView', 'supervise.rule.center', 'SetUp', 'supervise:rulecenter:list');
+UPDATE sys_menu SET sort_order=2 WHERE id=132;
+UPDATE sys_menu SET sort_order=3 WHERE id=136;
+INSERT IGNORE INTO sys_role_menu (id, role_id, menu_id) VALUES
+(1200,1,147),
+(1201,3,147);

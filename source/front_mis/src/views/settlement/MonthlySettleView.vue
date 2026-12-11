@@ -33,10 +33,22 @@
           <div class="stat-box">
             <div class="stat-label">质量保证金预留</div>
             <div class="stat-value text-warn">{{ fmt(result.reserveAmount) }}</div>
+            <div class="stat-sub">按申报统筹 {{ ((result.reserveAmount / (result.declareAmount || 1)) * 100).toFixed(0) }}% 预留</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">已日拨付（月内）</div>
+            <div class="stat-value text-success">{{ fmt(result.dailyAllocAmount) }}</div>
+            <div class="stat-sub">即时结算日拨付，月结时扣减</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">本月应拨付</div>
             <div class="stat-value">{{ fmt(result.payableAmount) }}</div>
+            <div class="stat-sub">申报×{{ ((result.monthlyRatio ?? 1) * 100).toFixed(0) }}% − 扣款 − 日拨付 − 质保金</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">未按月拨付（年清算）</div>
+            <div class="stat-value">{{ fmt(result.unallocatedAmount) }}</div>
+            <div class="stat-sub">余量纳入年终清算</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">实际已拨付</div>
@@ -48,7 +60,7 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-2 mb-3">
+        <div class="flex flex-wrap gap-2 mb-2">
           <el-button
             type="primary"
             :disabled="!can('declare')"
@@ -73,6 +85,10 @@
             :loading="acting === 'yearSettle'"
             @click="op('yearSettle')"
           >④ 年终清算</el-button>
+        </div>
+        <div class="text-[12px] text-gray-500 mb-3">
+          申报前须完成账期对账（<router-link to="/reconciliation" class="text-[#1269B5]">去对账</router-link>）；
+          审核扣款 = 智能审核拒付 + 费用审核驳回扣款；应拨付已扣除已日拨付与质量保证金。
         </div>
 
         <el-row :gutter="12">
@@ -155,12 +171,14 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import {
   monthlyPage, monthlyResult, monthlyDeclare, monthlyAudit, monthlyAllocate, monthlyYearSettle,
 } from '@/api/insurance'
 import { PAGE_SIZES } from '@/lib/pagination'
 
+const route = useRoute()
 const list = ref([])
 const total = ref(0)
 const loading = ref(false)
@@ -240,7 +258,8 @@ async function load() {
 
 onMounted(() => {
   load()
-  selectedMonth.value = currentMonth()
+  // 统计报表下钻带入账期，未带则默认本月
+  selectedMonth.value = route.query.month ? String(route.query.month) : currentMonth()
   loadResult()
 })
 </script>
