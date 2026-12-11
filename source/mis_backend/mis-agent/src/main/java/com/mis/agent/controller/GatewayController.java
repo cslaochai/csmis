@@ -2,9 +2,6 @@ package com.mis.agent.controller;
 
 import com.mis.common.base.Result;
 import com.mis.common.base.PageVO;
-import com.mis.agent.dto.CancelSettlementDTO;
-import com.mis.agent.dto.GatewayRealTimeSettleDTO;
-import com.mis.agent.dto.UploadSettlementDTO;
 import com.mis.agent.service.GatewayRealTimeSettleService;
 import com.mis.agent.service.PersonGatewayService;
 import com.mis.agent.service.SettlementGatewayService;
@@ -175,14 +172,14 @@ public class GatewayController {
 
     /** 2303 住院预结算：与门诊预结算同一套分解逻辑，台账按 2303 记账 */
     @PostMapping("/gateway/2303")
-    public Result<GatewaySettleVO> preSettleInpatient(@RequestBody GatewayRealTimeSettleDTO dto) {
-        return Result.success(realTimeSettleService.preSettle(dto, "2303"));
+    public Result<GatewaySettleVO> preSettleInpatient(@RequestBody String body) {
+        return Result.success(realTimeSettleService.preSettle(body, "2303"));
     }
 
     /** 2304 住院结算：与门诊结算同一套分解与扣账逻辑，台账按 2304 记账 */
     @PostMapping("/gateway/2304")
-    public Result<GatewaySettleVO> formalSettleInpatient(@RequestBody GatewayRealTimeSettleDTO dto) {
-        return Result.success(realTimeSettleService.formalSettle(dto, "2304"));
+    public Result<GatewaySettleVO> formalSettleInpatient(@RequestBody String body) {
+        return Result.success(realTimeSettleService.formalSettle(body, "2304"));
     }
 
     /** 拉取账期内平台侧“对方账” */
@@ -196,8 +193,8 @@ public class GatewayController {
      * 传患者身份 + 费用明细，返回统筹/个账/现金 splits，供收费员与患者核对。
      */
     @PostMapping("/gateway/2206")
-    public Result<GatewaySettleVO> preSettle(@RequestBody GatewayRealTimeSettleDTO dto) {
-        return Result.success(realTimeSettleService.preSettle(dto));
+    public Result<GatewaySettleVO> preSettle(@RequestBody String body) {
+        return Result.success(realTimeSettleService.preSettle(body, "2206"));
     }
 
     /**
@@ -205,8 +202,8 @@ public class GatewayController {
      * 同一 tradeNo 幂等；成功回医保结算单号 receiptNo 与 splits。
      */
     @PostMapping("/gateway/2207")
-    public Result<GatewaySettleVO> formalSettle(@RequestBody GatewayRealTimeSettleDTO dto) {
-        return Result.success(realTimeSettleService.formalSettle(dto));
+    public Result<GatewaySettleVO> formalSettle(@RequestBody String body) {
+        return Result.success(realTimeSettleService.formalSettle(body, "2207"));
     }
 
     /** 管理端：平台侧结算单分页（机构 2304 报盘接收台账，可按患者/单号过滤） */

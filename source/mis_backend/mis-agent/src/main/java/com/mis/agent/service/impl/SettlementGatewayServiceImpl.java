@@ -9,6 +9,7 @@ import com.mis.common.base.PageVO;
 import com.mis.common.config.MisProperties;
 import com.mis.agent.dto.CancelSettlementDTO;
 import com.mis.agent.dto.UploadSettlementDTO;
+import com.mis.agent.support.PayloadUnpacker;
 import com.mis.settle.engine.PolicyEngine;
 import com.mis.domain.entity.MisInsuredPerson;
 import com.mis.settle.entity.MisMessage;
@@ -75,9 +76,9 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     @Override
     public ReceiptVO receive4101Raw(String body) {
         try {
-            UploadSettlementDTO dto = objectMapper.readValue(body, UploadSettlementDTO.class);
+            UploadSettlementDTO dto = PayloadUnpacker.bind(body, UploadSettlementDTO.class);
             return receive4101(dto, body);
-        } catch (JsonProcessingException e) {
+        } catch (Exception e) {
             return parseFail("4101", e);
         }
     }
@@ -85,18 +86,18 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     @Override
     public ReceiptVO modify4102Raw(String body) {
         try {
-            CancelSettlementDTO dto = objectMapper.readValue(body, CancelSettlementDTO.class);
+            CancelSettlementDTO dto = PayloadUnpacker.bind(body, CancelSettlementDTO.class);
             return modify4102(dto, body);
-        } catch (JsonProcessingException e) {
+        } catch (Exception e) {
             return parseFail("4102", e);
         }
     }
 
-    private ReceiptVO parseFail(String msgType, JsonProcessingException e) {
+    private ReceiptVO parseFail(String msgType, Exception e) {
         ReceiptVO vo = new ReceiptVO();
         vo.setInfcode(-1);
         vo.setMsgType(msgType);
-        vo.setErrMsg("报文格式错误，解析失败：" + e.getOriginalMessage());
+        vo.setErrMsg("报文格式错误，解析失败：" + e.getMessage());
         return vo;
     }
 

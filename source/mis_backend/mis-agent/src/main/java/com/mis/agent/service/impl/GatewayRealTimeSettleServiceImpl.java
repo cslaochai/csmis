@@ -2,8 +2,8 @@ package com.mis.agent.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mis.agent.dto.GatewayRealTimeSettleDTO;
+import com.mis.agent.support.PayloadUnpacker;
 import com.mis.domain.engine.SettleEngine;
 import com.mis.domain.entity.MisInsuredPerson;
 import com.mis.settle.entity.MisMessage;
@@ -72,6 +72,31 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
             return toVO(exist, null, "重复结算，按原结果幂等返回");
         }
         return doSettle(dto, true, msgType);
+    }
+
+    @Override
+    public GatewaySettleVO preSettle(String body, String msgType) {
+        GatewayRealTimeSettleDTO dto;
+        try {
+            dto = PayloadUnpacker.bind(body, GatewayRealTimeSettleDTO.class);
+        } catch (Exception e) {
+            GatewaySettleVO vo = new GatewaySettleVO();
+            return fail(vo, "报文格式错误，解析失败：" + e.getMessage());
+        }
+        return preSettle(dto, msgType);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public GatewaySettleVO formalSettle(String body, String msgType) {
+        GatewayRealTimeSettleDTO dto;
+        try {
+            dto = PayloadUnpacker.bind(body, GatewayRealTimeSettleDTO.class);
+        } catch (Exception e) {
+            GatewaySettleVO vo = new GatewaySettleVO();
+            return fail(vo, "报文格式错误，解析失败：" + e.getMessage());
+        }
+        return formalSettle(dto, msgType);
     }
 
     // ------------------------------------------------------------------
@@ -192,7 +217,7 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("infcode", -1);
         out.put("msgType", msgType);
-        JsonNode req = parseJson(body);
+        JsonNode req = PayloadUnpacker.unwrapNode(body);
         if (req == null) {
             out.put("errMsg", "报文不是合法 JSON");
             return out;
@@ -254,17 +279,6 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
         msg.setReceiptNo(receiptNo);
         msg.setPayload(payload);
         messageMapper.insert(msg);
-    }
-
-    private JsonNode parseJson(String body) {
-        if (!StringUtils.hasText(body)) {
-            return null;
-        }
-        try {
-            return new ObjectMapper().readTree(body);
-        } catch (Exception e) {
-            return null;
-        }
     }
 
     private String text(JsonNode node, String... keys) {

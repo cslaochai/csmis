@@ -28,6 +28,12 @@ public interface GatewayRealTimeSettleService {
     /** 正式结算，指定报文编号（2304 住院结算用） */
     GatewaySettleVO formalSettle(GatewayRealTimeSettleDTO dto, String msgType);
 
+    /** 原文入口：解包国标 data 节点后绑定 DTO，指定报文编号（2206/2303 预结算） */
+    GatewaySettleVO preSettle(String body, String msgType);
+
+    /** 原文入口：解包国标 data 节点后绑定 DTO，指定报文编号（2207/2304 正式结算） */
+    GatewaySettleVO formalSettle(String body, String msgType);
+
     /** 2208 门诊结算撤销 / 2305 住院结算撤销：按原 tradeNo 冲正，个账原额退回 */
     java.util.Map<String, Object> cancelRealtime(String body, String msgType);
 }

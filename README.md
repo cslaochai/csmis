@@ -195,11 +195,11 @@ Vite 把 `/mss` 代理到 `http://localhost:8090`，全部走真实接口。门�
 
 | 账号 | 口令 | 角色 | 科室 |
 |---|---|---|---|
-| `admin` | `admin123` | 经办管理员（`MSS_ADMIN`） | 综合管理科 |
-| `yb001` | `123456` | 经办员（`MSS_OPERATOR`） | 结算经办科 |
-| `yb002` | `123456` | 审核员（`MSS_AUDITOR`） | 审核稽核科 |
+| `admin001` | `123456` | 系统管理员（`MSS_ADMIN`） | 综合管理科 |
+| `zr001` | `123456` | 中心主任（`MSS_DIRECTOR`） | 综合管理科 |
+| `js001` | `123456` | 结算经办员（`MSS_SETTLE_CLERK`） | 结算经办科 |
 
-口令在浏览器端用 `/auth/publicKey` 下发的 SM2 公钥加密后传输，后端解密再做 BCrypt 比对；角色取员工主岗位，改岗后需重新登录。这三个账号来自既有演示库，`data.sql` 不含 `sys_user` 种子，全新库要手工建用户、员工与岗位。
+口令在浏览器端用 `/auth/publicKey` 下发的 SM2 公钥加密后传输，后端解密再做 BCrypt 比对；角色取员工主岗位，改岗后需重新登录。`data.sql` 播种 28 个账号：内部 24 人（工号小写，覆盖主任、受理、复核、财务、稽核、统计、集采、特病、长护各岗）加 4 个外部账号（`hosp001` 定点医院、`phar001` 定点药店、`unit001` 参保单位、`person001` 参保个人），口令统一 `123456`，完整清单见 `docs/02-铺底数据/01-系统基础/sys_user.sql`。
 
 ## 配置说明
 
@@ -302,7 +302,7 @@ nginx 把 `/mss/` 原样转发到后端（不剥 context-path），history 路�
 启动不执行 DDL。先在 `mss_insurance` 里手工执行 `schema.sql` 与 `data.sql`。
 
 **用演示账号登不进去**
-全新库没有用户种子。需要手工建 `sys_user`、`sys_employee` 与主岗位（`sys_employee_post.is_primary=1`），否则取不到角色。
+`data.sql` 已播种账号与主岗位。若仍登不进，先查 `sys_user` 有没有该用户名，再查 `sys_employee_post` 是否存在 `is_primary=1` 的记录——登录按主岗位取角色，缺岗位会直接报“账号未配置岗位”。
 
 **接口文档打不开**
 Knife4j 只在 dev 开启，pro profile 关闭。

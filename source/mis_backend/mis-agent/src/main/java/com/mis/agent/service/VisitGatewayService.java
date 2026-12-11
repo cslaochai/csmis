@@ -182,7 +182,7 @@ public class VisitGatewayService {
         Map<String, Object> data = new LinkedHashMap<>();
         data.put("infcode", 0);
         data.put("errMsg", null);
-        JsonNode req = parse(body);
+        JsonNode req = com.mis.agent.support.PayloadUnpacker.unwrapNode(body);
         if (req == null) {
             data.put("infcode", -1);
             data.put("errMsg", "报文不是合法 JSON");
