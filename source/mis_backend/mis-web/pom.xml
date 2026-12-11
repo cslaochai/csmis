@@ -17,39 +17,39 @@
     <dependencies>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-common</artifactId>
+            <artifactId>mis-core-common</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-domain</artifactId>
+            <artifactId>mis-core-domain</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-catalog</artifactId>
+            <artifactId>mis-ms-catalog</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-insure</artifactId>
+            <artifactId>mis-ms-insure</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-settle</artifactId>
+            <artifactId>mis-ms-settle</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-supervise</artifactId>
+            <artifactId>mis-ms-supervise</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-sys</artifactId>
+            <artifactId>mis-ms-sys</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-stats</artifactId>
+            <artifactId>mis-ms-stats</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mis</groupId>
-            <artifactId>mis-gateway</artifactId>
+            <artifactId>mis-agent</artifactId>
         </dependency>
         <dependency>
             <groupId>com.mysql</groupId>

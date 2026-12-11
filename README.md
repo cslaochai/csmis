@@ -89,17 +89,17 @@ flowchart LR
     FRONT["经办端 front_mis<br/>:3100"]
 
     subgraph CSMIS["CSMIS :8090 /mss"]
-        GW["mis-gateway<br/>国标交易网关 · 国密信封"]
-        SETTLE["mis-settle<br/>结算 / 清单 / 对账 / 拨付"]
-        INSURE["mis-insure<br/>参保 / 账户 / 待遇 / 备案"]
-        SUP["mis-supervise<br/>规则 / 疑点 / 飞检 / 追回"]
-        CAT["mis-catalog<br/>目录 / 对照 / 定点"]
-        SYS["mis-sys · mis-stats<br/>平台域与统计"]
+        AGENT["mis-agent<br/>医保前置 · 国标交易 · 国密信封"]
+        SETTLE["mis-ms-settle<br/>结算 / 清单 / 对账 / 拨付"]
+        INSURE["mis-ms-insure<br/>参保 / 账户 / 待遇 / 备案"]
+        SUP["mis-ms-supervise<br/>规则 / 疑点 / 飞检 / 追回"]
+        CAT["mis-ms-catalog<br/>目录 / 对照 / 定点"]
+        SYS["mis-ms-sys · mis-ms-stats<br/>平台域与统计"]
     end
 
-    MIG -->|CSSSL-SEC-V1| GW
-    GW --> SETTLE
-    GW --> INSURE
+    MIG -->|CSSSL-SEC-V1| AGENT
+    AGENT --> SETTLE
+    AGENT --> INSURE
     FRONT --> SYS
     FRONT --> SETTLE
     FRONT --> SUP
@@ -108,17 +108,19 @@ flowchart LR
     SUP --> SYS
 ```
 
+模块命名与 cslk 的 `his-core-*` / `his-ms-*` / `his-web` 对齐：`core-*` 是底座，`ms-*` 是业务域，`agent` 是对外接口层，`web` 是唯一可执行单元。
+
 | 模块 | 领域 | 核心内容 |
 |---|---|---|
-| `mis-common` | 公共底座 | 统一响应、分页、异常、JWT、登录态、MyBatis-Plus 配置 |
-| `mis-domain` | 跨域实体 | 结算单、票据、目录、参保人等共享实体与 Mapper |
-| `mis-catalog` | 目录与定点 | 医保目录、院内对照、限价、厂商、定点协议、目录分表 |
-| `mis-insure` | 参保与待遇 | 参保档案、个人账户、慢特病、转移接续、备案、生育、缴费 |
-| `mis-settle` | 结算经办 | 结算单、清单、日拨付、月度结算、对账、零星报销、DRG、政策引擎 |
-| `mis-supervise` | 基金监管 | 事前事中、疑点、飞检、追回、举报、信用、知识库、追溯、费用审核、反欺诈 |
-| `mis-sys` | 平台域 | 用户、角色、菜单、机构、岗位、人员、字典、日志、待办、鉴权 |
-| `mis-stats` | 统计 | 基金总览、趋势、机构排名、监管成效、工作台 |
-| `mis-gateway` | 交易网关 | 国标交易编号路由、国密报文信封 |
+| `mis-core-common` | 公共底座 | 统一响应、分页、异常、JWT、登录态、MyBatis-Plus 配置 |
+| `mis-core-domain` | 跨域共享 | 结算单、票据、目录、参保人等共享实体、Mapper 与结算引擎 |
+| `mis-ms-catalog` | 目录与定点 | 医保目录、院内对照、限价、厂商、定点协议、目录分表 |
+| `mis-ms-insure` | 参保与待遇 | 参保档案、个人账户、慢特病、转移接续、备案、生育、缴费 |
+| `mis-ms-settle` | 结算经办 | 结算单、清单、日拨付、月度结算、对账、零星报销、DRG、政策引擎 |
+| `mis-ms-supervise` | 基金监管 | 事前事中、疑点、飞检、追回、举报、信用、知识库、追溯、费用审核、反欺诈 |
+| `mis-ms-sys` | 平台域 | 用户、角色、菜单、机构、岗位、人员、字典、日志、待办、鉴权 |
+| `mis-ms-stats` | 统计 | 基金总览、趋势、机构排名、监管成效、工作台 |
+| `mis-agent` | 对外接口 | 医保前置接入：国标交易编号路由、国密报文信封 |
 | `mis-web` | 启动层 | 启动类、`application*.yml`、建表与铺底脚本、证书、可执行打包 |
 
 ## 目录结构
@@ -127,15 +129,15 @@ flowchart LR
 csmis/
 ├── source/
 │   ├── mis_backend/                # 10 个 Maven 模块，打包产物 mis-backend.jar
-│   │   ├── mis-common/             #   统一响应 / 分页 / 异常 / JWT / 登录态
-│   │   ├── mis-domain/             #   跨域共享实体与 Mapper
-│   │   ├── mis-catalog/            #   目录、对照、限价、定点协议
-│   │   ├── mis-insure/             #   参保、账户、待遇、备案、生育、缴费
-│   │   ├── mis-settle/             #   结算、清单、对账、拨付、报销
-│   │   ├── mis-supervise/          #   规则、疑点、飞检、追回、信用、专项监管
-│   │   ├── mis-sys/                #   用户、角色、菜单、组织、字典、日志、待办
-│   │   ├── mis-stats/              #   基金与监管统计
-│   │   ├── mis-gateway/            #   国标交易网关与国密信封
+│   │   ├── mis-core-common/        #   统一响应 / 分页 / 异常 / JWT / 登录态
+│   │   ├── mis-core-domain/        #   跨域共享实体、Mapper 与结算引擎
+│   │   ├── mis-ms-catalog/         #   目录、对照、限价、定点协议
+│   │   ├── mis-ms-insure/          #   参保、账户、待遇、备案、生育、缴费
+│   │   ├── mis-ms-settle/          #   结算、清单、对账、拨付、报销
+│   │   ├── mis-ms-supervise/       #   规则、疑点、飞检、追回、信用、专项监管
+│   │   ├── mis-ms-sys/             #   用户、角色、菜单、组织、字典、日志、待办
+│   │   ├── mis-ms-stats/           #   基金与监管统计
+│   │   ├── mis-agent/              #   医保前置接入与国密信封
 │   │   └── mis-web/                #   启动层、配置、db 脚本、证书
 │   └── front_mis/                  # Vue 3 经办与监管端（api / views / components / router / stores）
 ├── docker/                         # Compose、前后端 Dockerfile、nginx

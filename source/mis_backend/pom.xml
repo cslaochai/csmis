@@ -7,7 +7,7 @@
     <!--
       医保结算经办（医保局端）平台：按业务域拆分的多模块聚合工程。
       与 cslk 的 his-core-* / his-ms-* / his-web 同一种组织方式：
-      基础能力放 mis-common，共享数据模型放 mis-domain，其余按业务域垂直切，
+      基础能力放 mis-core-common，共享数据模型放 mis-core-domain，其余按业务域垂直切，
       启动与打包集中在 mis-web，产物仍为 mis-backend.jar。
     -->
     <parent>
@@ -25,15 +25,15 @@
     <description>医保结算经办（医保局端）模拟平台：结算经办 / 基金监管 / 参保 / 目录 / 药械 / 系统管理</description>
 
     <modules>
-        <module>mis-common</module>
-        <module>mis-domain</module>
-        <module>mis-catalog</module>
-        <module>mis-insure</module>
-        <module>mis-settle</module>
-        <module>mis-supervise</module>
-        <module>mis-sys</module>
-        <module>mis-stats</module>
-        <module>mis-gateway</module>
+        <module>mis-core-common</module>
+        <module>mis-core-domain</module>
+        <module>mis-ms-catalog</module>
+        <module>mis-ms-insure</module>
+        <module>mis-ms-settle</module>
+        <module>mis-ms-supervise</module>
+        <module>mis-ms-sys</module>
+        <module>mis-ms-stats</module>
+        <module>mis-agent</module>
         <module>mis-web</module>
     </modules>
 
@@ -52,47 +52,47 @@
             <!-- 内部模块：由 reactor 自行构建，不需要先 install -->
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-common</artifactId>
+                <artifactId>mis-core-common</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-domain</artifactId>
+                <artifactId>mis-core-domain</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-catalog</artifactId>
+                <artifactId>mis-ms-catalog</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-insure</artifactId>
+                <artifactId>mis-ms-insure</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-settle</artifactId>
+                <artifactId>mis-ms-settle</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-supervise</artifactId>
+                <artifactId>mis-ms-supervise</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-sys</artifactId>
+                <artifactId>mis-ms-sys</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-stats</artifactId>
+                <artifactId>mis-ms-stats</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.mis</groupId>
-                <artifactId>mis-gateway</artifactId>
+                <artifactId>mis-agent</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
