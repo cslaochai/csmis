@@ -321,6 +321,7 @@ CREATE TABLE IF NOT EXISTS mis_filing (
     medins_code      VARCHAR(32)  DEFAULT NULL COMMENT '异地定点医疗机构编码（mis_agreement.medins_code）',
     reason           VARCHAR(32)  DEFAULT NULL COMMENT '备案原因（中文，HIS 2201 filing_type 用）',
     reason_code      VARCHAR(8)   DEFAULT NULL COMMENT '备案原因码值（字典 mis_filing_reason）',
+    trt_dcla_detl_sn VARCHAR(30)  DEFAULT NULL COMMENT '待遇申报明细流水号（2501/2505 输出，2502/2506 撤销时定位原备案）',
     from_area        VARCHAR(64)  DEFAULT NULL COMMENT '就医地（中文）',
     to_area_code     VARCHAR(32)  DEFAULT NULL COMMENT '就医地行政区划代码（sys_area.area_code）',
     valid_start      DATE         DEFAULT NULL COMMENT '生效日',

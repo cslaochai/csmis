@@ -304,6 +304,16 @@ public class VisitGatewayService {
                 }
             }
         }
+        // 前置机统一入口会把业务体放在 input 节点下，这里一并兼容
+        JsonNode input = req.path("input");
+        if (input.isObject()) {
+            for (String key : keys) {
+                JsonNode v = input.path(key);
+                if (!v.isMissingNode() && !v.isNull() && StringUtils.hasText(v.asText())) {
+                    return v.asText();
+                }
+            }
+        }
         return null;
     }
 

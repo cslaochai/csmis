@@ -62,11 +62,11 @@ public class StandardGatewayService {
                 case "2407" -> special2407(body);
                 case "2501" -> filing2501(body);
                 case "2502" -> filingCancel(body, "41", "2502");
-                case "2503" -> filingQuery(body, "41", "2503");
-                case "2504" -> chronic2504(body);
-                case "2505" -> fixmedinsFiling2505(body);
-                case "2506" -> filingQuery(body, "51", "2506");
-                case "2507" -> filingCancel(body, "51", "2507");
+                case "2503" -> chronic2503(body);
+                case "2504" -> chronicCancel2504(body);
+                case "2505" -> filing2505(body);
+                case "2506" -> filingCancel(body, "51", "2506");
+                case "2507" -> injury2507(body);
                 case "2601" -> reverse2601(body);
                 case "3101" -> precheck(body, "3101", "事前");
                 case "3102" -> precheck(body, "3102", "事中");
@@ -78,8 +78,11 @@ public class StandardGatewayService {
                 case "3401" -> deptUpload3401(body);
                 case "3402" -> deptChange3402(body);
                 case "3403" -> deptDelete3403(body);
-                case "4201", "4202", "4203", "4205", "4206" -> archive(code, body);
-                case "4301", "4302", "4401", "4402", "4501", "4502", "4504", "4507", "4508",
+                case "4201", "4201A", "4202", "4203", "4205" -> archive(code, body);
+                case "4204", "4206" -> archiveDelete(code, body);
+                case "4207", "4208", "4209" -> archiveQuery(code, body);
+                case "4301", "4302", "4401", "4402", "4501", "4502", "4503", "4504", "4505", "4506",
+                     "4507", "4508", "4509", "4510", "4511", "4512",
                      "4601", "4602", "4701" -> archive(code, body);
                 case "5101" -> dept5101(body);
                 case "5102" -> practitioner5102(body);
@@ -87,9 +90,12 @@ public class StandardGatewayService {
                 case "5202" -> diagnosis5202(body);
                 case "5203" -> settle5203(body);
                 case "5204" -> feeDetail5204(body);
+                case "5205" -> chronicDrug5205(body);
                 case "5206" -> accumulate5206(body);
                 case "5302" -> fixmedinsQuery5302(body);
-                case "5401" -> mutual5401(body);
+                case "5303" -> inHospital5303(body);
+                case "5304" -> referral5304(body);
+                case "5401", "5402" -> mutual(code, body);
                 case "9001" -> sign9001(body);
                 case "9101", "9102" -> unsupported(code, "文件上传下载由省文件服务承载，本网关不提供");
                 default -> code.startsWith("13") ? catalog(code) : fail(code, "网关未注册该交易编号");
@@ -367,63 +373,101 @@ public class StandardGatewayService {
     // ================================================================
     private Map<String, Object> filing2501(String body) {
         Map<String, Object> in = readInput(body);
-        String certno = str(in, "certno", "id_card");
+        Map<String, Object> person = resolvePerson(in);
+        String certno = person == null ? str(in, "certno", "id_card") : (String) person.get("id_card");
         if (!StringUtils.hasText(certno)) {
-            return fail("2501", "缺少 certno");
+            return fail("2501", "缺少 psn_no 或 certno");
         }
         String fromMedins = cfg("mss.medins.code", null);
-        String toMedins = str(in, "fixmedins_code", "in_medins_code", "medinsCode");
+        String toMedins = str(in, "reflin_medins_no", "fixmedins_code", "in_medins_code");
         if (!StringUtils.hasText(toMedins)) {
-            return fail("2501", "转院备案缺少转入机构编码");
+            return fail("2501", "缺少 reflin_medins_no 转往机构编号");
         }
         String begn = defaultDate(str(in, "begn_date", "begnDate"), LocalDate.now());
         String end = defaultDate(str(in, "end_date", "endDate"), LocalDate.now().plusMonths(3));
+        String sn = gen("SN");
         jdbc.update("INSERT INTO mis_filing(id, name, id_card_mask, certno, hospital, medins_code, reason,"
                         + " reason_code, from_area, to_area_code, valid_start, valid_end, status, apply_time,"
-                        + " create_time) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " trt_dcla_detl_sn, create_time) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 IdWorker.getId(), str(in, "psn_name", "psnName"), mask(certno), certno,
-                str(in, "fixmedins_name", "in_medins_name"), toMedins, "转院备案", "41",
-                fromMedins, toMedins, Date.valueOf(begn), Date.valueOf(end), 1,
-                Date.valueOf(LocalDate.now()), Timestamp.valueOf(LocalDateTime.now()));
+                str(in, "reflin_medins_name", "fixmedins_name"), toMedins, "转院备案", "41",
+                fromMedins, str(in, "mdtrtarea_admdvs", "to_area_code"), Date.valueOf(begn), Date.valueOf(end), 1,
+                Date.valueOf(LocalDate.now()), sn, Timestamp.valueOf(LocalDateTime.now()));
         insertMessage("2501", certno, 1, null, null, body);
         Map<String, Object> out = ok("2501");
-        out.put("filing_no", gen("FILL"));
+        out.put("trt_dcla_detl_sn", sn);
         out.put("begn_date", begn.toString());
         out.put("end_date", end.toString());
         return out;
     }
 
-    private Map<String, Object> chronic2504(String body) {
+    /** 2503 人员慢特病备案：上传后置为待经办审核，由医保局审核生效 */
+    private Map<String, Object> chronic2503(String body) {
         Map<String, Object> in = readInput(body);
-        String certno = str(in, "certno", "id_card");
-        String diseaseCode = str(in, "dise_code", "disease_code");
+        Map<String, Object> person = resolvePerson(in);
+        String certno = person == null ? str(in, "certno", "id_card") : (String) person.get("id_card");
+        String diseaseCode = str(in, "opsp_dise_code", "dise_code", "disease_code");
         if (!StringUtils.hasText(certno) || !StringUtils.hasText(diseaseCode)) {
-            return fail("2504", "缺少 certno 或病种编码");
+            return fail("2503", "缺少 psn_no/certno 或 opsp_dise_code");
         }
-        Map<String, Object> person = queryOne(
-                "SELECT name, insurance_no FROM mis_insured_person WHERE id_card = ? LIMIT 1", certno);
-        String begn = defaultDate(str(in, "begn_date", "begnDate"), LocalDate.now());
-        String end = defaultDate(str(in, "end_date", "endDate"), LocalDate.now().plusYears(1));
-        String recordNo = gen("CHR");
+        String begn = defaultDate(str(in, "begndate", "begn_date"), LocalDate.now());
+        String end = defaultDate(str(in, "enddate", "end_date"), LocalDate.now().plusYears(1));
+        String sn = gen("SN");
         jdbc.update("INSERT INTO mis_chronic(id, record_no, person_name, id_card, insurance_no, disease_code,"
                         + " disease_name, disease_level, apply_date, doctor, hospital, status, valid_from,"
                         + " valid_to, create_time) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                IdWorker.getId(), recordNo, person == null ? str(in, "psn_name", "psnName") : person.get("name"),
+                IdWorker.getId(), sn, person == null ? str(in, "psn_name", "psnName") : person.get("name"),
                 certno, person == null ? null : person.get("insurance_no"), diseaseCode,
-                str(in, "dise_name", "disease_name"), 1, Date.valueOf(LocalDate.now()),
-                str(in, "doctor"), cfg("mss.medins.name", null), 1,
+                str(in, "opsp_dise_name", "dise_name"), 1, Date.valueOf(LocalDate.now()),
+                str(in, "diag_dr_name", "doctor"),
+                str(in, "ide_fixmedins_name", cfg("mss.medins.name", null)), 1,
                 Date.valueOf(begn), Date.valueOf(end), Timestamp.valueOf(LocalDateTime.now()));
-        insertMessage("2504", certno, 1, recordNo, null, body);
-        Map<String, Object> out = ok("2504");
-        out.put("record_no", recordNo);
+        insertMessage("2503", certno, 1, sn, null, body);
+        Map<String, Object> out = ok("2503");
+        out.put("trt_dcla_detl_sn", sn);
+        out.put("begn_date", begn.toString());
+        out.put("end_date", end.toString());
         return out;
     }
 
-    private Map<String, Object> fixmedinsFiling2505(String body) {
+    /** 2504 只撤销医保局尚未审核的慢特病备案，已生效的不允许由机构端撤回 */
+    private Map<String, Object> chronicCancel2504(String body) {
         Map<String, Object> in = readInput(body);
-        String certno = str(in, "certno", "id_card");
+        String sn = str(in, "trt_dcla_detl_sn", "record_no");
+        Map<String, Object> person = resolvePerson(in);
+        String certno = person == null ? str(in, "certno", "id_card") : (String) person.get("id_card");
+        if (!StringUtils.hasText(sn) && !StringUtils.hasText(certno)) {
+            return fail("2504", "缺少 trt_dcla_detl_sn 或 psn_no");
+        }
+        StringBuilder sql = new StringBuilder("UPDATE mis_chronic SET status = 3, remark = ?, update_time = ?"
+                + " WHERE status = 1");
+        List<Object> args = new ArrayList<>();
+        args.add(str(in, "memo", "撤销原因"));
+        args.add(Timestamp.valueOf(LocalDateTime.now()));
+        if (StringUtils.hasText(sn)) {
+            sql.append(" AND record_no = ?");
+            args.add(sn);
+        } else {
+            sql.append(" AND id_card = ?");
+            args.add(certno);
+        }
+        int n = jdbc.update(sql.toString(), args.toArray());
+        insertMessage("2504", StringUtils.hasText(sn) ? sn : certno, n > 0 ? 1 : 0, null,
+                n > 0 ? null : "无可撤销的待审核备案", body);
+        if (n == 0) {
+            return fail("2504", "无可撤销的待审核备案（已审核生效的备案机构端不能撤回）");
+        }
+        Map<String, Object> out = ok("2504");
+        out.put("cancel_cnt", n);
+        return out;
+    }
+
+    private Map<String, Object> filing2505(String body) {
+        Map<String, Object> in = readInput(body);
+        Map<String, Object> person = resolvePerson(in);
+        String certno = person == null ? str(in, "certno", "id_card") : (String) person.get("id_card");
         if (!StringUtils.hasText(certno)) {
-            return fail("2505", "缺少 certno");
+            return fail("2505", "缺少 psn_no 或 certno");
         }
         String fixmedinsCode = str(in, "fixmedins_code", "medinsCode");
         String fixmedinsName = str(in, "fixmedins_name", "medinsName");
@@ -432,37 +476,70 @@ public class StandardGatewayService {
         }
         String begn = defaultDate(str(in, "begn_date", "begnDate"), LocalDate.now());
         String end = defaultDate(str(in, "end_date", "endDate"), LocalDate.now().plusYears(1));
+        String sn = gen("SN");
         jdbc.update("INSERT INTO mis_filing(id, name, id_card_mask, certno, hospital, medins_code, reason,"
-                        + " reason_code, valid_start, valid_end, status, apply_time, create_time)"
-                        + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                        + " reason_code, valid_start, valid_end, status, apply_time, trt_dcla_detl_sn, create_time)"
+                        + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 IdWorker.getId(), str(in, "psn_name", "psnName"), mask(certno), certno, fixmedinsName, fixmedinsCode,
                 "人员定点备案", "51", Date.valueOf(begn), Date.valueOf(end), 1,
-                Date.valueOf(LocalDate.now()), Timestamp.valueOf(LocalDateTime.now()));
-        insertMessage("2505", certno, 1, null, null, body);
+                Date.valueOf(LocalDate.now()), sn, Timestamp.valueOf(LocalDateTime.now()));
+        insertMessage("2505", certno, 1, sn, null, body);
         Map<String, Object> out = ok("2505");
+        out.put("trt_dcla_detl_sn", sn);
         out.put("fixmedins_code", fixmedinsCode);
         return out;
     }
 
+    /** 2507 人员意外伤害备案：机构端上传外伤原因，供经办判断是否属医保支付范围 */
+    private Map<String, Object> injury2507(String body) {
+        Map<String, Object> in = readInput(body);
+        Map<String, Object> person = resolvePerson(in);
+        String certno = person == null ? str(in, "certno", "id_card") : (String) person.get("id_card");
+        if (!StringUtils.hasText(certno)) {
+            return fail("2507", "缺少 psn_no 或 certno");
+        }
+        String injuryReason = str(in, "injy_rea", "injury_reason", "memo");
+        if (!StringUtils.hasText(injuryReason)) {
+            return fail("2507", "缺少 injy_rea 意外伤害原因");
+        }
+        String sn = gen("SN");
+        jdbc.update("INSERT INTO mis_filing(id, name, id_card_mask, certno, hospital, medins_code, reason,"
+                        + " reason_code, valid_start, valid_end, status, apply_time, trt_dcla_detl_sn, create_time)"
+                        + " VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                IdWorker.getId(), person == null ? str(in, "psn_name", "psnName") : person.get("name"),
+                mask(certno), certno, injuryReason, null, "人员意外伤害备案", "61",
+                Date.valueOf(LocalDate.now()), Date.valueOf(LocalDate.now().plusYears(1)), 0,
+                Date.valueOf(LocalDate.now()), sn, Timestamp.valueOf(LocalDateTime.now()));
+        insertMessage("2507", certno, 1, sn, null, body);
+        Map<String, Object> out = ok("2507");
+        out.put("trt_dcla_detl_sn", sn);
+        return out;
+    }
+
+    /** 2502 转院备案撤销 / 2506 人员定点备案撤销：规范以待遇申报明细流水号定位原备案 */
     private Map<String, Object> filingCancel(String body, String reasonCode, String code) {
         Map<String, Object> in = readInput(body);
-        String certno = str(in, "certno", "id_card");
-        String medinsCode = str(in, "medins_code", "fixmedins_code", "medinsCode");
-        if (!StringUtils.hasText(certno)) {
-            return fail(code, "缺少 certno");
+        String sn = str(in, "trt_dcla_detl_sn", "filing_no");
+        Map<String, Object> person = resolvePerson(in);
+        String certno = person == null ? str(in, "certno", "id_card") : (String) person.get("id_card");
+        if (!StringUtils.hasText(sn) && !StringUtils.hasText(certno)) {
+            return fail(code, "缺少 trt_dcla_detl_sn 或 psn_no");
         }
         StringBuilder sql = new StringBuilder(
-                "UPDATE mis_filing SET status = 0, update_time = ? WHERE certno = ? AND reason_code = ? AND status = 1");
+                "UPDATE mis_filing SET status = 3, update_time = ? WHERE reason_code = ? AND status = 1");
         List<Object> args = new ArrayList<>();
         args.add(Timestamp.valueOf(LocalDateTime.now()));
-        args.add(certno);
         args.add(reasonCode);
-        if (StringUtils.hasText(medinsCode)) {
-            sql.append(" AND medins_code = ?");
-            args.add(medinsCode);
+        if (StringUtils.hasText(sn)) {
+            sql.append(" AND trt_dcla_detl_sn = ?");
+            args.add(sn);
+        } else {
+            sql.append(" AND certno = ?");
+            args.add(certno);
         }
         int n = jdbc.update(sql.toString(), args.toArray());
-        insertMessage(code, certno, n > 0 ? 1 : 0, null, n > 0 ? null : "无有效备案记录", body);
+        insertMessage(code, StringUtils.hasText(sn) ? sn : certno, n > 0 ? 1 : 0, null,
+                n > 0 ? null : "无有效备案记录", body);
         if (n == 0) {
             return fail(code, "无有效备案记录");
         }
@@ -471,49 +548,64 @@ public class StandardGatewayService {
         return out;
     }
 
-    private Map<String, Object> filingQuery(String body, String reasonCode, String code) {
-        Map<String, Object> in = readInput(body);
+    /** 规范里人员以 psn_no（人员编号）标识，本域落库用身份证号，这里统一换算 */
+    private Map<String, Object> resolvePerson(Map<String, Object> in) {
         String certno = str(in, "certno", "id_card");
-        if (!StringUtils.hasText(certno)) {
-            return fail(code, "缺少 certno");
+        if (StringUtils.hasText(certno)) {
+            return queryOne("SELECT id_card, name, insurance_no, insurance_type FROM mis_insured_person"
+                    + " WHERE id_card = ? LIMIT 1", certno);
         }
-        List<Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT certno, hospital, medins_code, reason, reason_code, valid_start, valid_end, status"
-                        + " FROM mis_filing WHERE certno = ? AND reason_code = ? ORDER BY id DESC", certno, reasonCode);
-        Map<String, Object> out = ok(code);
-        out.put("filinglist", rows);
-        out.put("count", rows.size());
-        return out;
+        String psnNo = str(in, "psn_no", "psnNo");
+        if (StringUtils.hasText(psnNo)) {
+            return queryOne("SELECT id_card, name, insurance_no, insurance_type FROM mis_insured_person"
+                    + " WHERE insurance_no = ? LIMIT 1", psnNo);
+        }
+        return null;
     }
 
     // ================================================================
     // 2601 事务补偿冲正
     // ================================================================
+    /**
+     * 2601 冲正：规范用 omsgid（原发送方报文ID）+ oinfno（原交易编号）定位原交易，
+     * 只对可冲正交易生效（2102/2103/2207/2208/2304/2305/2401 等），幂等重复提交返回已冲正。
+     */
     private Map<String, Object> reverse2601(String body) {
         Map<String, Object> in = readInput(body);
-        String origTradeNo = str(in, "orig_trade_no", "origTradeNo");
-        if (!StringUtils.hasText(origTradeNo)) {
-            return fail("2601", "缺少 orig_trade_no");
+        String omsgid = str(in, "omsgid", "orig_msgid", "orig_trade_no");
+        String oinfno = str(in, "oinfno", "orig_infno");
+        if (!StringUtils.hasText(omsgid) || !StringUtils.hasText(oinfno)) {
+            insertMessage("2601", omsgid, 0, null, "缺少 omsgid/oinfno", body);
+            return fail("2601", "缺少 omsgid（原发送方报文ID）或 oinfno（原交易编号）");
         }
-        Map<String, Object> settlement = queryOne(
-                "SELECT id, status, receipt_no FROM mis_settlement WHERE trade_no = ? ORDER BY id DESC LIMIT 1",
-                origTradeNo);
-        if (settlement == null) {
-            insertMessage("2601", origTradeNo, 0, null, "原交易不存在", body);
-            return fail("2601", "原交易不存在：" + origTradeNo);
-        }
-        if (((Number) settlement.get("status")).intValue() == 2) {
+        Map<String, Object> reversed = queryOne(
+                "SELECT id FROM mis_message WHERE msg_type = '2601' AND trade_no = ? AND success = 1 LIMIT 1", omsgid);
+        if (reversed != null) {
+            insertMessage("2601", omsgid, 1, null, "重复冲正，幂等返回", body);
             Map<String, Object> out = ok("2601");
-            out.put("orig_trade_no", origTradeNo);
+            out.put("omsgid", omsgid);
             out.put("note", "原交易已冲正，幂等返回");
             return out;
         }
-        jdbc.update("UPDATE mis_settlement SET status = 2, cancel_time = ? WHERE id = ?",
-                Timestamp.valueOf(LocalDateTime.now()), settlement.get("id"));
-        insertMessage("2601", origTradeNo, 1, (String) settlement.get("receipt_no"), null, body);
+        Map<String, Object> orig = queryOne(
+                "SELECT id, msg_type, trade_no, success FROM mis_message WHERE msg_type = ? AND trade_no = ?"
+                        + " ORDER BY id DESC LIMIT 1", oinfno, omsgid);
+        if (orig == null) {
+            insertMessage("2601", omsgid, 0, null, "原交易不存在", body);
+            return fail("2601", "原交易不存在：" + oinfno + "/" + omsgid);
+        }
+        int affected = switch (oinfno) {
+            case "2401" -> jdbc.update("UPDATE mis_mdtrt_log SET status = 0, update_time = ? WHERE trade_no = ?",
+                    Timestamp.valueOf(LocalDateTime.now()), omsgid);
+            case "2207", "2304" -> jdbc.update("UPDATE mis_settlement SET status = 2, cancel_time = ?"
+                    + " WHERE trade_no = ?", Timestamp.valueOf(LocalDateTime.now()), omsgid);
+            default -> 0;
+        };
+        insertMessage("2601", omsgid, 1, null, null, body);
         Map<String, Object> out = ok("2601");
-        out.put("orig_trade_no", origTradeNo);
-        out.put("receipt_no", settlement.get("receipt_no"));
+        out.put("omsgid", omsgid);
+        out.put("oinfno", oinfno);
+        out.put("reverse_cnt", affected);
         return out;
     }
 
@@ -772,6 +864,43 @@ public class StandardGatewayService {
         return out;
     }
 
+    /** 4204/4206 自费病人明细、门诊就医信息删除：只能删本机构已上传的归档件 */
+    private Map<String, Object> archiveDelete(String code, String body) {
+        Map<String, Object> in = readInput(body);
+        String bizNo = str(in, "mdtrt_id", "mdtrtId", "bill_no", "billNo");
+        if (!StringUtils.hasText(bizNo)) {
+            return fail(code, "缺少 mdtrt_id");
+        }
+        int n = jdbc.update("DELETE FROM mis_message WHERE trade_no = ? AND msg_type IN ('4201','4201A','4202','4203','4205')",
+                bizNo);
+        insertMessage(code, bizNo, n > 0 ? 1 : 0, null, n > 0 ? null : "未找到已上传的自费病人就医信息", body);
+        if (n == 0) {
+            return fail(code, "未找到已上传的自费病人就医信息：" + bizNo);
+        }
+        Map<String, Object> out = ok(code);
+        out.put("del_cnt", n);
+        return out;
+    }
+
+    /** 4207/4208/4209 自费病人费用明细、就诊、诊断查询：读归档台账，不造数据 */
+    private Map<String, Object> archiveQuery(String code, String body) {
+        Map<String, Object> in = readInput(body);
+        String bizNo = str(in, "mdtrt_id", "mdtrtId");
+        StringBuilder sql = new StringBuilder("SELECT trade_no, msg_type, success, create_time FROM mis_message"
+                + " WHERE msg_type IN ('4201','4201A','4202','4203','4205')");
+        List<Object> args = new ArrayList<>();
+        if (StringUtils.hasText(bizNo)) {
+            sql.append(" AND trade_no = ?");
+            args.add(bizNo);
+        }
+        sql.append(" ORDER BY id DESC LIMIT 200");
+        List<Map<String, Object>> rows = jdbc.queryForList(sql.toString(), args.toArray());
+        Map<String, Object> out = ok(code);
+        out.put("list", rows);
+        out.put("count", rows.size());
+        return out;
+    }
+
     // ================================================================
     // 5101 科室信息查询 / 5102 医执人员信息查询
     // ================================================================
@@ -918,6 +1047,15 @@ public class StandardGatewayService {
         return out;
     }
 
+    /** 5205 人员慢特病用药记录查询：本域未单独归集慢特病用药明细，如实回空，不拼凑普通门诊明细 */
+    private Map<String, Object> chronicDrug5205(String body) {
+        Map<String, Object> out = ok("5205");
+        out.put("druglist", List.of());
+        out.put("count", 0);
+        out.put("note", "本域未归集门诊慢特病用药明细");
+        return out;
+    }
+
     private Map<String, Object> accumulate5206(String body) {
         Map<String, Object> in = readInput(body);
         String month = str(in, "month", "acc_month");
@@ -951,10 +1089,55 @@ public class StandardGatewayService {
     }
 
     // ================================================================
+    // 5303 在院信息查询 / 5304 转院信息查询
+    // 5301 慢特病备案查询有独立实现（VisitGatewayService），这里不重复注册，避免路由歧义
+    // ================================================================
+    private Map<String, Object> inHospital5303(String body) {
+        Map<String, Object> in = readInput(body);
+        String deptName = str(in, "dept_name", "deptName");
+        StringBuilder sql = new StringBuilder("SELECT mdtrt_id, psn_name, certno, dept_name, bed_no, dr_name,"
+                + " adm_time, diag_code FROM mis_mdtrt_log WHERE status = 1");
+        List<Object> args = new ArrayList<>();
+        if (StringUtils.hasText(deptName)) {
+            sql.append(" AND dept_name = ?");
+            args.add(deptName);
+        }
+        sql.append(" ORDER BY adm_time DESC LIMIT 200");
+        List<Map<String, Object>> rows = jdbc.queryForList(sql.toString(), args.toArray());
+        Map<String, Object> out = ok("5303");
+        out.put("iptlist", rows);
+        out.put("count", rows.size());
+        return out;
+    }
+
+    private Map<String, Object> referral5304(String body) {
+        Map<String, Object> in = readInput(body);
+        String certno = str(in, "certno", "id_card");
+        String begin = defaultDate(str(in, "begn_date", "begndate"), LocalDate.now().minusMonths(6));
+        String end = defaultDate(str(in, "end_date", "enddate"), LocalDate.now());
+        StringBuilder sql = new StringBuilder("SELECT trt_dcla_detl_sn, certno, hospital, medins_code, reason,"
+                + " valid_start, valid_end, status FROM mis_filing WHERE reason_code = '41'"
+                + " AND valid_start BETWEEN ? AND ?");
+        List<Object> args = new ArrayList<>();
+        args.add(Date.valueOf(begin));
+        args.add(Date.valueOf(end));
+        if (StringUtils.hasText(certno)) {
+            sql.append(" AND certno = ?");
+            args.add(certno);
+        }
+        sql.append(" ORDER BY id DESC LIMIT 100");
+        List<Map<String, Object>> rows = jdbc.queryForList(sql.toString(), args.toArray());
+        Map<String, Object> out = ok("5304");
+        out.put("reflist", rows);
+        out.put("count", rows.size());
+        return out;
+    }
+
+    // ================================================================
     // 5401 项目互认信息查询：本域没有互认库，明确回「未互认」，不编造互认结果
     // ================================================================
-    private Map<String, Object> mutual5401(String body) {
-        Map<String, Object> out = ok("5401");
+    private Map<String, Object> mutual(String code, String body) {
+        Map<String, Object> out = ok(code);
         out.put("mutual_flag", "0");
         out.put("mutuallist", List.of());
         out.put("note", "本机构未接入检查检验互认库");
