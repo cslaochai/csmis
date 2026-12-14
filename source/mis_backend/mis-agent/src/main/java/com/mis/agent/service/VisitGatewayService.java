@@ -6,8 +6,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mis.insure.entity.MisChronic;
 import com.mis.insure.mapper.MisChronicMapper;
 import com.mis.domain.entity.MisInsuredPerson;
+import com.mis.domain.entity.MisMdtrtFee;
 import com.mis.domain.entity.MisMdtrtLog;
 import com.mis.domain.mapper.MisInsuredPersonMapper;
+import com.mis.domain.mapper.MisMdtrtFeeMapper;
 import com.mis.domain.mapper.MisMdtrtLogMapper;
 import com.mis.settle.entity.MisMessage;
 import com.mis.settle.mapper.MisMessageMapper;
@@ -31,8 +33,9 @@ import java.util.Map;
  * <p>分工：结算类（2206/2207/2303/2304）在 {@code GatewayRealTimeSettleServiceImpl}，
  * 参保与待遇在 {@code PersonGatewayService}；这里只做「就医登记 + 过程报文」。
  *
- * <p>2202/2203/2204/2205/2301/2302 在真实链路里是「上送即记账」的报文，医保端不改变资金，
- * 本仿真同样只做格式校验 + 报文台账，不造业务副作用；2401/2402/5301 有真实状态，落到
+ * <p>2202/2203/2204/2205/2301/2302 在真实链路里是「上送即记账」的报文，医保端不改变资金：
+ * 2204/2301 的明细按 mdtrt_id 落 {@code mis_mdtrt_fee}（重传覆盖），供预结算与稽核取数；
+ * 其余只做格式校验 + 报文台账。2401/2402/5301 有真实状态，落到
  * {@code mis_mdtrt_log} 与慢特病认定表。
  */
 @Slf4j
@@ -46,6 +49,7 @@ public class VisitGatewayService {
     private final MisMessageMapper messageMapper;
     private final MisInsuredPersonMapper personMapper;
     private final MisChronicMapper chronicMapper;
+    private final MisMdtrtFeeMapper mdtrtFeeMapper;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     // ==================================================================
@@ -198,6 +202,72 @@ public class VisitGatewayService {
         if (items.isArray()) {
             itemCount = items.size();
         }
+        // 2204/2301 是「上送即记账」：明细必须落到医保端，否则预结算与稽核拿不到费用构成。
+        // 同一 mdtrt_id 重复上传按「先删后插」覆盖，与医保端「重传以最后一次为准」一致。
+        if (("2204".equals(msgType) || "2301".equals(msgType)) && StringUtils.hasText(mdtrtId)) {
+            if (items.isArray()) {
+                mdtrtFeeMapper.delete(new LambdaQueryWrapper<MisMdtrtFee>()
+                        .eq(MisMdtrtFee::getMdtrtId, mdtrtId)
+                        .eq(MisMdtrtFee::getMsgType, msgType));
+                LocalDateTime now = LocalDateTime.now();
+                for (JsonNode it : items) {
+                    MisMdtrtFee fee = new MisMdtrtFee();
+                    fee.setMdtrtId(mdtrtId);
+                    fee.setMsgType(msgType);
+                    fee.setTradeNo(tradeNo);
+                    fee.setYbCode(firstText(it, "ybCode", "yb_code", "item_code"));
+                    fee.setName(firstText(it, "name", "item_name"));
+                    fee.setPayClass(firstText(it, "payClass", "pay_class", "catalog_type"));
+                    fee.setPrice(dec(it, "price"));
+                    Integer qty = it.path("qty").isMissingNode() ? null : it.path("qty").asInt();
+                    fee.setQty(qty);
+                    fee.setAmount(fee.getPrice() == null ? null
+                            : fee.getPrice().multiply(java.math.BigDecimal.valueOf(qty == null ? 1 : qty)));
+                    fee.setCreateTime(now);
+                    mdtrtFeeMapper.insert(fee);
+                }
+            } else {
+                data.put("infcode", -1);
+                data.put("errMsg", "明细上传报文缺少 items 数组");
+                return finish(msgType, tradeNo, data, false);
+            }
+        }
+        // 2205/2302 明细撤销：按 mdtrt_id 整批撤（本端没有回传明细行号），撤完预结算就取不到这笔费用。
+        if (("2205".equals(msgType) || "2302".equals(msgType)) && StringUtils.hasText(mdtrtId)) {
+            String owner = "2205".equals(msgType) ? "2204" : "2301";
+            int removed = mdtrtFeeMapper.delete(new LambdaQueryWrapper<MisMdtrtFee>()
+                    .eq(MisMdtrtFee::getMdtrtId, mdtrtId)
+                    .eq(MisMdtrtFee::getMsgType, owner));
+            log.info("[{}] 撤销医保端明细 mdtrt_id={} 删除 {} 条", msgType, mdtrtId, removed);
+            if (removed == 0) {
+                // 撤一条本来就不在的明细，医保端按「已撤销」幂等放过，不判失败
+                log.warn("[{}] mdtrt_id={} 无明细则可撤，按幂等处理", msgType, mdtrtId);
+            }
+        }
+        // 2203 门诊就诊信息上传：把主诉/诊断/接诊科室医生补到就诊台账，2206 预结算按台账算待遇
+        if ("2203".equals(msgType) && StringUtils.hasText(mdtrtId)) {
+            MisMdtrtLog visit = mdtrtMapper.selectOne(new LambdaQueryWrapper<MisMdtrtLog>()
+                    .eq(MisMdtrtLog::getMdtrtId, mdtrtId).last("LIMIT 1"));
+            if (visit == null) {
+                data.put("infcode", -1);
+                data.put("errMsg", "就诊登记不存在：" + mdtrtId + "，请先调 2201 挂号");
+                return finish(msgType, tradeNo, data, false);
+            }
+            String diag = firstText(req, "diag_code", "diagCode", "dise_of_diag");
+            String dept = firstText(req, "dept_name", "deptName", "dept");
+            String dr = firstText(req, "dr_name", "drName", "chfpdr_name");
+            if (StringUtils.hasText(diag)) {
+                visit.setDiagCode(diag);
+            }
+            if (StringUtils.hasText(dept)) {
+                visit.setDeptName(dept);
+            }
+            if (StringUtils.hasText(dr)) {
+                visit.setDrName(dr);
+            }
+            mdtrtMapper.updateById(visit);
+        }
+
         data.put("tradeNo", tradeNo);
         data.put("mdtrt_id", mdtrtId);
         data.put("itemCount", itemCount);
@@ -333,5 +403,26 @@ public class VisitGatewayService {
         } catch (Exception e) {
             return LocalDateTime.now();
         }
+    }
+
+    /**
+     * 明细金额字段：报文里可能是数字也可能是字符串，空值一律回 null，不用 0 冒充。
+     */
+    private java.math.BigDecimal dec(JsonNode node, String... keys) {
+        for (String key : keys) {
+            JsonNode v = node.path(key);
+            if (v.isMissingNode() || v.isNull()) {
+                continue;
+            }
+            if (v.isNumber()) {
+                return v.decimalValue();
+            }
+            try {
+                return new java.math.BigDecimal(v.asText().trim());
+            } catch (Exception ignore) {
+                return null;
+            }
+        }
+        return null;
     }
 }

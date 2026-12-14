@@ -5963,3 +5963,20 @@ CREATE TABLE IF NOT EXISTS mis_mon_data_quality (
     PRIMARY KEY (id),
     KEY idx_mon_dq_date (check_date, table_name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据质量监测';
+
+-- 就医费用明细（2204 门诊明细 / 2301 住院明细上传落库）
+CREATE TABLE IF NOT EXISTS mis_mdtrt_fee (
+    id               BIGINT       NOT NULL AUTO_INCREMENT COMMENT '主键',
+    mdtrt_id         VARCHAR(64)  NOT NULL COMMENT '就医登记号（2201/2401 下发）',
+    msg_type         VARCHAR(8)   NOT NULL COMMENT '上传报文编号：2204 门诊明细 / 2301 住院明细',
+    trade_no         VARCHAR(64)  DEFAULT NULL COMMENT 'HIS 侧流水号',
+    yb_code          VARCHAR(32)  DEFAULT NULL COMMENT '医保目录编码',
+    name             VARCHAR(128) DEFAULT NULL COMMENT '项目名称',
+    pay_class        VARCHAR(8)   DEFAULT NULL COMMENT '支付类别（甲/乙/丙）',
+    price            DECIMAL(12,2) DEFAULT NULL COMMENT '单价',
+    qty              INT          DEFAULT NULL COMMENT '数量',
+    amount           DECIMAL(12,2) DEFAULT NULL COMMENT '金额',
+    create_time      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    PRIMARY KEY (id),
+    KEY idx_mdtrt_fee (mdtrt_id, msg_type)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='就医费用明细（2204/2301 上传）';
