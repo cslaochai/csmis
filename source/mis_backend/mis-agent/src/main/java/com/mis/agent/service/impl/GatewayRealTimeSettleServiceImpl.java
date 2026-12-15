@@ -169,10 +169,14 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
         person.setAccountBalance(accountAfter);
         personMapper.updateById(person);
 
-        // 落 mis_settlement
+        // 落 mis_settlement：settlement_no 存「医保结算单号」（YBZ 开头，回执原值），
+        // 不是 HIS 传上来的 tradeNo —— 真实医保的结算单号由医保端生成，机构申报和对账都用它，
+        // 拿 tradeNo 充当会把两边编号体系搅在一起，3202 明细也就没法跟 HIS 逐笔勾对。
         MisSettlement s = new MisSettlement();
+        s.setId(com.baomidou.mybatisplus.core.toolkit.IdWorker.getId());
+        String receiptNo = "YBZ" + LocalDate.now().format(DAY) + String.format("%06d", s.getId());
         s.setTradeNo(dto.getTradeNo());
-        s.setSettlementNo(dto.getTradeNo());
+        s.setSettlementNo(receiptNo);
         s.setBillNo(dto.getBillNo());
         s.setEncounterType(dto.getEncounterType());
         s.setPatientName(person.getName());
@@ -189,11 +193,8 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
         s.setBillDate(LocalDate.now());
         s.setWarnMsg(accountToDeduct.compareTo(d.getPersonalAccount()) < 0
                 ? "个账余额不足，缺口 ¥" + d.getPersonalAccount().subtract(accountToDeduct) + " 已转现金收取" : null);
-        settlementMapper.insert(s);
-
-        String receiptNo = "YBZ" + LocalDate.now().format(DAY) + String.format("%06d", s.getId());
         s.setReceiptNo(receiptNo);
-        settlementMapper.updateById(s);
+        settlementMapper.insert(s);
 
         // 报文台账
         saveMessage(msgType, dto.getTradeNo(), 1, receiptNo,
@@ -202,7 +203,7 @@ public class GatewayRealTimeSettleServiceImpl implements GatewayRealTimeSettleSe
 
         vo.setInfcode(0);
         vo.setReceiptNo(receiptNo);
-        vo.setSettlementNo(dto.getTradeNo());
+        vo.setSettlementNo(receiptNo);
         vo.setPersonalAccount(scale(accountToDeduct));
         vo.setCashPay(scale(cashPayFinal));
         vo.setAccountBalanceAfter(scale(accountAfter));
