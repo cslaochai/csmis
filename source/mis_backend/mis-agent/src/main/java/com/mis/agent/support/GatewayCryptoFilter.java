@@ -79,11 +79,13 @@ public class GatewayCryptoFilter extends OncePerRequestFilter {
         String business;
         try {
             business = crypto().unpackEnvelope(body);
-            log.info("[报文安全] 解包成功 uri={} body前80={}", request.getRequestURI(),
-                    business.length() > 80 ? business.substring(0, 80) : business);
+            // 联调期需要看到完整明文体：不截断，长度单列便于快速判断报文规模
+            log.info("[报文安全] 解包成功 uri={} 明文字节={} 明文报文={}", request.getRequestURI(),
+                    business.getBytes(StandardCharsets.UTF_8).length, business);
         } catch (Exception e) {
-            log.warn("[报文安全] 验签解密失败 uri={} body前80={} err={}", request.getRequestURI(),
-                    body.length() > 80 ? body.substring(0, 80) : body, e.getMessage(), e);
+            // 失败时更要留全量原始报文，否则验签/解密问题无法定位到具体字段
+            log.warn("[报文安全] 验签解密失败 uri={} 原始报文字节={} 原始报文={} err={}", request.getRequestURI(),
+                    body.getBytes(StandardCharsets.UTF_8).length, body, e.getMessage(), e);
             writeError(response, "报文安全校验失败：" + e.getMessage());
             return;
         }
@@ -100,6 +102,7 @@ public class GatewayCryptoFilter extends OncePerRequestFilter {
                 return;
             }
             String biz = new String(bizBytes, StandardCharsets.UTF_8);
+            log.info("[报文安全] 回执明文 uri={} 回执字节={} 回执报文={}", request.getRequestURI(), bizBytes.length, biz);
             try {
                 String envelope = crypto().buildEnvelope(biz);
                 response.setContentType(MediaType.APPLICATION_JSON_VALUE);
