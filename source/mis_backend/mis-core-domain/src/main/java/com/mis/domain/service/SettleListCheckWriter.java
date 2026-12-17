@@ -7,6 +7,13 @@ package com.mis.domain.service;
  */
 public interface SettleListCheckWriter {
 
-    /** 回写质控状态（清单质控完成后调用） */
+    /** 回写质控状态（清单质控完成后调用，按采集账单 bill_id 定位） */
     void updateCheckStatus(Long billId, Integer checkStatus);
+
+    /**
+     * 回写质控状态（按结算清单号定位）。
+     * <p>4101 报盘路径落下的清单行没有 bill_id（清单直接从结算单生成，不经过采集账单），
+     * 按 bill_id 回写会静默匹配不到任何行，质控结论就只剩回执里那一份。这条路径必须走清单号。
+     */
+    void updateCheckStatusByListNo(String listNo, Integer checkStatus);
 }

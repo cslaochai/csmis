@@ -151,6 +151,23 @@ public class SettleListServiceImpl implements SettleListService, SettleListCheck
     }
 
     @Override
+    public void updateCheckStatusByListNo(String listNo, Integer checkStatus) {
+        if (!StringUtils.hasText(listNo) || checkStatus == null) {
+            return;
+        }
+        // 同一清单号重报会留下历史版本行，只回写最新一版且未作废的那条
+        MisSettleList l = listMapper.selectOne(new LambdaQueryWrapper<MisSettleList>()
+                .eq(MisSettleList::getListNo, listNo)
+                .ne(MisSettleList::getCheckStatus, 3)
+                .orderByDesc(MisSettleList::getId)
+                .last("limit 1"));
+        if (l != null) {
+            l.setCheckStatus(checkStatus);
+            listMapper.updateById(l);
+        }
+    }
+
+    @Override
     public SettleListVO detail(Long id) {
         MisSettleList l = listMapper.selectById(id);
         return l == null ? null : toVO(l);

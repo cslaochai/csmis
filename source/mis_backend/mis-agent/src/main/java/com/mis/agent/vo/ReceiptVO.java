@@ -1,8 +1,10 @@
 package com.mis.agent.vo;
 
+import com.mis.domain.vo.QualityCheckSummary;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 /**
  * 医保端报文回执（HIS 端读取 replyPayload 的字段来源）
@@ -46,5 +48,19 @@ public class ReceiptVO {
     private String groupNote;
     /** 结算口径说明（正常倍率 / 低倍率按实际 / 高倍率封顶待特例单议） */
     private String settleNote;
+    /** 清单质控是否执行（4101 受理后同步跑，无明细/无规则时为 false） */
+    private Boolean qualityChecked;
+    /** 清单质控说明：未执行原因 / 命中摘要 / 无命中 */
+    private String qualityNote;
+    /** 质控命中条数 */
+    private Integer qualityHitCount;
+    /** 严重级命中条数（severity=3），>0 表示该清单存在明确违规，需整改后重报或接受扣减 */
+    private Integer qualitySeriousCount;
+    /** 命中涉及金额合计 */
+    private BigDecimal qualityInvolveAmount;
+    /** 建议扣减金额合计 */
+    private BigDecimal qualityDeductAmount;
+    /** 命中摘要（最多前 20 条，按严重级倒序；全量明细在医保端「清单质控」可查） */
+    private List<QualityCheckSummary.Hit> qualityHits;
     private String note;
 }

@@ -9,6 +9,7 @@ import com.mis.supervise.dto.QualityResultQueryDTO;
 import com.mis.supervise.dto.QualityRuleQueryDTO;
 import com.mis.supervise.dto.QualityRuleUpsertDTO;
 import com.mis.supervise.engine.QualityEngine;
+import com.mis.supervise.engine.QualityHitWriter;
 import com.mis.domain.entity.MisBill;
 import com.mis.domain.entity.MisFeeItem;
 import com.mis.supervise.entity.MifQualityResult;
@@ -53,6 +54,7 @@ public class QualityServiceImpl implements QualityService {
     private final MifRecoverMapper recoverMapper;
     private final QualityEngine qualityEngine;
     private final SettleListCheckWriter settleListService;
+    private final QualityHitWriter hitWriter;
 
     private static final AtomicLong SEQ = new AtomicLong(System.currentTimeMillis() % 100000);
 
@@ -183,7 +185,7 @@ public class QualityServiceImpl implements QualityService {
                 continue;
             }
             for (QualityEngine.Hit h : qualityEngine.check(b, items, rules, ctx)) {
-                if (saveHit(h)) {
+                if (hitWriter.save(h)) {
                     count++;
                 }
             }
@@ -282,43 +284,8 @@ public class QualityServiceImpl implements QualityService {
     }
 
     /**
-     * 命中留痕，按（结算单 + 规则 + 明细 + 说明）幂等去重。
+     * 命中留痕统一由 {@link QualityHitWriter} 负责（批量质控与报盘关口单张质控同一判重口径）。
      */
-    private boolean saveHit(QualityEngine.Hit h) {
-        LambdaQueryWrapper<MifQualityResult> w = new LambdaQueryWrapper<MifQualityResult>()
-                .eq(MifQualityResult::getBillId, h.getBillId())
-                .eq(MifQualityResult::getRuleCode, h.getRuleCode())
-                .eq(MifQualityResult::getItemId, h.getItemId() == null ? 0L : h.getItemId())
-                .eq(MifQualityResult::getQualityDesc, h.getQualityDesc() == null ? "" : h.getQualityDesc());
-        Long dup = resultMapper.selectCount(w);
-        if (dup != null && dup > 0) {
-            return false;
-        }
-        MifQualityResult r = new MifQualityResult();
-        r.setBillId(h.getBillId());
-        r.setBillNo(h.getBillNo());
-        r.setItemId(h.getItemId());
-        r.setItemName(h.getItemName());
-        r.setYbCode(h.getYbCode());
-        r.setMedinsCode(h.getMedinsCode());
-        r.setMedinsName(h.getMedinsName());
-        r.setRuleId(h.getRuleId());
-        r.setRuleCode(h.getRuleCode());
-        r.setRuleName(h.getRuleName());
-        r.setRuleType(h.getRuleType());
-        r.setSeverity(h.getSeverity());
-        r.setFieldName(h.getFieldName());
-        r.setOriginValue(h.getOriginValue());
-        r.setQualityDesc(h.getQualityDesc());
-        r.setInvolveAmount(h.getInvolveAmount());
-        r.setDeductAmount(h.getDeductAmount());
-        r.setHandleStatus(0);
-        r.setCheckTime(LocalDateTime.now());
-        r.setCreateTime(LocalDateTime.now());
-        r.setUpdateTime(LocalDateTime.now());
-        resultMapper.insert(r);
-        return true;
-    }
 
     /** 质控确认 → 生成违规追回扣款单 */
     private void createRecover(MifQualityResult r) {

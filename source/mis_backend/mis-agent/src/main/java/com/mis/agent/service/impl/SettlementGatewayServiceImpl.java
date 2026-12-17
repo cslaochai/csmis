@@ -15,6 +15,8 @@ import com.mis.settle.mapper.DrgSettleMapper;
 import com.mis.settle.service.DrgSettleService;
 import com.mis.settle.vo.DrgSettleVO;
 import com.mis.domain.entity.MisInsuredPerson;
+import com.mis.domain.service.SettleListQualityChecker;
+import com.mis.domain.vo.QualityCheckSummary;
 import com.mis.settle.entity.MisMessage;
 import com.mis.settle.entity.MisSettleList;
 import com.mis.domain.entity.MisSettlement;
@@ -63,6 +65,11 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
      */
     private final DrgSettleService drgSettleService;
     private final DrgSettleMapper drgSettleMapper;
+    /**
+     * 清单质控：4101 受理后同步执行，把「事中审核」落在上传关口。
+     * 接口在共享层（mis-core-domain），实现由 mis-ms-supervise 提供，agent 不直连基金监管模块。
+     */
+    private final SettleListQualityChecker settleListQualityChecker;
 
     public SettlementGatewayServiceImpl(MisSettlementMapper settlementMapper,
                                         MisMessageMapper messageMapper,
@@ -73,7 +80,8 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
                                         ObjectMapper objectMapper,
                                         JdbcTemplate jdbcTemplate,
                                         DrgSettleService drgSettleService,
-                                        DrgSettleMapper drgSettleMapper) {
+                                        DrgSettleMapper drgSettleMapper,
+                                        SettleListQualityChecker settleListQualityChecker) {
         this.settlementMapper = settlementMapper;
         this.messageMapper = messageMapper;
         this.personMapper = personMapper;
@@ -84,6 +92,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         this.jdbcTemplate = jdbcTemplate;
         this.drgSettleService = drgSettleService;
         this.drgSettleMapper = drgSettleMapper;
+        this.settleListQualityChecker = settleListQualityChecker;
     }
 
     @Override
@@ -230,6 +239,18 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         // 6) 报文台账
         saveMessage("4101", dto.getTradeNo(), null, 1, receiptNo, null, rawPayload);
 
+        // 6.5) 事中审核：清单受理后立即执行质控，命中留痕 + 回写清单质控状态 + 结论随回执带回。
+        //      不因质控异常拒收报文（4101 的国标语义是「受理」），明确违规在结算拨付环节扣减，
+        //      与「事中审核 → 结算时拒付」的政策口径一致；医院据此整改后重报即可覆盖。
+        QualityCheckSummary quality = null;
+        if (list != null) {
+            try {
+                quality = settleListQualityChecker.checkByBillNo(s.getBillNo(), settlementNo);
+            } catch (RuntimeException e) {
+                log.error("[4101] 清单 {} 质控执行失败：{}", settlementNo, e.getMessage(), e);
+            }
+        }
+
         ReceiptVO receipt = successReceipt(dto, receiptNo, settlementNo, poolConfirm,
                 (revived
                         ? "撤销后重新报盘，已在原结算单上恢复受理（回执号重出）"
@@ -237,7 +258,35 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
                         + (warn == null ? "" : "；告警：" + warn),
                 replyTime);
         fillDrg(receipt, drg);
+        fillQuality(receipt, quality);
         return receipt;
+    }
+
+    /**
+     * 把清单质控结论挂到回执：医院端据此提示编码员/收费员整改，并作为重报依赖。
+     */
+    private void fillQuality(ReceiptVO receipt, QualityCheckSummary quality) {
+        if (quality == null) {
+            receipt.setQualityChecked(false);
+            receipt.setQualityNote("清单质控未执行（内部异常，详见平台日志）");
+            return;
+        }
+        receipt.setQualityChecked(quality.isChecked());
+        receipt.setQualityHitCount(quality.getHitCount());
+        receipt.setQualitySeriousCount(quality.getSeriousCount());
+        receipt.setQualityInvolveAmount(quality.getInvolveAmount());
+        receipt.setQualityDeductAmount(quality.getDeductAmount());
+        receipt.setQualityHits(quality.getHits());
+        if (!quality.isChecked()) {
+            receipt.setQualityNote("清单质控未执行：" + quality.getReason());
+        } else if (quality.getHitCount() == 0) {
+            receipt.setQualityNote("清单质控通过，未发现违规");
+        } else {
+            receipt.setQualityNote("清单质控命中 " + quality.getHitCount() + " 条（严重 "
+                    + quality.getSeriousCount() + " 条），涉及 " + quality.getInvolveAmount()
+                    + " 元，建议扣减 " + quality.getDeductAmount()
+                    + " 元；严重项请整改后重报，或按月度结算扣减处理");
+        }
     }
 
     /**
