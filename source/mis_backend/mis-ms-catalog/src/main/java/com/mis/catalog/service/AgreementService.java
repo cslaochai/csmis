@@ -5,6 +5,7 @@ import com.mis.catalog.dto.AgreementQueryDTO;
 import com.mis.catalog.dto.AgreementStatusDTO;
 import com.mis.catalog.dto.AgreementUpsertDTO;
 import com.mis.common.vo.ActionVO;
+import com.mis.catalog.vo.AgreementAssessVO;
 import com.mis.catalog.vo.AgreementVO;
 
 import java.util.List;
@@ -20,5 +21,9 @@ public interface AgreementService {
 
     ActionVO changeStatus(AgreementStatusDTO dto);
 
-    ActionVO assess(Long id, Integer score);
+    /** 年度考核明细：分数按机构业务数据实时计算，不支持手工填分 */
+    AgreementAssessVO assessDetail(String medinsCode, String year);
+
+    /** 出具年度考核结论：重算并落 mis_agreement_assess，同时回写协议年度考核分 */
+    ActionVO assessRun(Long agreementId, String year);
 }

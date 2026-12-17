@@ -60,15 +60,15 @@
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">质控规则库</div>
       <el-table :data="rules" size="small" v-loading="ruleLoading">
-        <el-table-column prop="ruleCode" label="规则编码" width="130" />
+        <el-table-column prop="ruleCode" label="规则编码" min-width="130" />
         <el-table-column prop="ruleName" label="规则名称" min-width="170" show-overflow-tooltip />
-        <el-table-column label="校验类型" width="150">
+        <el-table-column label="校验类型" min-width="150">
           <template #default="{ row }"><el-tag size="small" type="primary">{{ ruleTypeText(row.ruleType) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="严重程度" width="90" align="center">
+        <el-table-column label="严重程度" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="severityType(row.severity)">{{ severityText(row.severity) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="扣款方式" width="170" align="center">
+        <el-table-column label="扣款方式" min-width="170" align="center">
           <template #default="{ row }">
             <span v-if="row.deductType === 2">固定 {{ fmt(row.deductAmount) }} 元</span>
             <span v-else-if="row.deductRatio > 0">按比例 {{ (row.deductRatio * 100).toFixed(0) }}%</span>
@@ -76,7 +76,7 @@
           </template>
         </el-table-column>
         <el-table-column prop="params" label="规则参数" min-width="140" show-overflow-tooltip />
-        <el-table-column label="状态" width="80" align="center">
+        <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
@@ -121,25 +121,25 @@
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">质控命中结果</div>
       <el-table :data="results" size="small" v-loading="resultLoading">
-        <el-table-column prop="billNo" label="结算单号" width="140" />
-        <el-table-column prop="itemName" label="涉及项目" width="160" show-overflow-tooltip />
-        <el-table-column prop="ruleName" label="命中规则" width="160" show-overflow-tooltip />
-        <el-table-column label="校验类型" width="130">
+        <el-table-column prop="billNo" label="结算单号" min-width="140" />
+        <el-table-column prop="itemName" label="涉及项目" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="ruleName" label="命中规则" min-width="160" show-overflow-tooltip />
+        <el-table-column label="校验类型" min-width="130">
           <template #default="{ row }">{{ ruleTypeText(row.ruleType) }}</template>
         </el-table-column>
-        <el-table-column label="严重程度" width="90" align="center">
+        <el-table-column label="严重程度" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="severityType(row.severity)">{{ severityText(row.severity) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="fieldName" label="质控字段" width="110" />
-        <el-table-column prop="originValue" label="原始值" width="110" show-overflow-tooltip />
+        <el-table-column prop="fieldName" label="质控字段" min-width="110" />
+        <el-table-column prop="originValue" label="原始值" min-width="110" show-overflow-tooltip />
         <el-table-column prop="qualityDesc" label="质控说明" min-width="260" show-overflow-tooltip />
-        <el-table-column label="涉及金额" width="110" align="right">
+        <el-table-column label="涉及金额" min-width="110" align="right">
           <template #default="{ row }">{{ fmt(row.involveAmount) }}</template>
         </el-table-column>
-        <el-table-column label="建议扣款" width="100" align="right">
+        <el-table-column label="建议扣款" min-width="100" align="right">
           <template #default="{ row }">{{ fmt(row.deductAmount) }}</template>
         </el-table-column>
-        <el-table-column label="处理状态" width="90" align="center">
+        <el-table-column label="处理状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="handleStatusType(row.handleStatus)">{{ handleStatusText(row.handleStatus) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">

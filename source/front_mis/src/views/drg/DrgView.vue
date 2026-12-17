@@ -63,24 +63,24 @@
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">病组 / 病种分值池</div>
       <el-table :data="groups" size="small" v-loading="groupLoading">
-        <el-table-column prop="groupCode" label="编码" width="140" />
+        <el-table-column prop="groupCode" label="编码" min-width="140" />
         <el-table-column prop="groupName" label="病组/病种名称" min-width="200" show-overflow-tooltip />
-        <el-table-column label="支付方式" width="170">
+        <el-table-column label="支付方式" min-width="170">
           <template #default="{ row }"><el-tag size="small" :type="row.payType === 2 ? 'warning' : 'primary'">{{ payTypeText(row.payType) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="权重/分值" width="100" align="right">
+        <el-table-column label="权重/分值" min-width="100" align="right">
           <template #default="{ row }">{{ row.payType === 2 ? fmt(row.pointValue) : fmt(row.weight) }}</template>
         </el-table-column>
-        <el-table-column label="费率/分值成本" width="130" align="right">
+        <el-table-column label="费率/分值成本" min-width="130" align="right">
           <template #default="{ row }">{{ row.payType === 2 ? fmt(row.pointCost) : fmt(row.rate) }}</template>
         </el-table-column>
-        <el-table-column label="组均次费用" width="120" align="right">
+        <el-table-column label="组均次费用" min-width="120" align="right">
           <template #default="{ row }">{{ fmt(row.avgCost) }}</template>
         </el-table-column>
-        <el-table-column label="病例数" width="80" align="center">
+        <el-table-column label="病例数" min-width="80" align="center">
           <template #default="{ row }">{{ row.caseCount ?? 0 }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="80" align="center">
+        <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
@@ -128,25 +128,25 @@
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">病例入组与偏差监管</div>
       <el-table :data="cases" size="small" v-loading="caseLoading">
-        <el-table-column prop="caseNo" label="病例号" width="140" />
-        <el-table-column prop="patientName" label="患者" width="90" />
+        <el-table-column prop="caseNo" label="病例号" min-width="140" />
+        <el-table-column prop="patientName" label="患者" min-width="90" />
         <el-table-column prop="groupName" label="病组/病种" min-width="180" show-overflow-tooltip />
-        <el-table-column label="支付方式" width="150">
+        <el-table-column label="支付方式" min-width="150">
           <template #default="{ row }"><el-tag size="small" :type="row.payType === 2 ? 'warning' : 'primary'">{{ payTypeText(row.payType) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="支付标准" width="110" align="right">
+        <el-table-column label="支付标准" min-width="110" align="right">
           <template #default="{ row }">{{ fmt(row.estCost) }}</template>
         </el-table-column>
-        <el-table-column label="实际费用" width="110" align="right">
+        <el-table-column label="实际费用" min-width="110" align="right">
           <template #default="{ row }">{{ fmt(row.actualCost) }}</template>
         </el-table-column>
-        <el-table-column label="偏差率" width="100" align="right">
+        <el-table-column label="偏差率" min-width="100" align="right">
           <template #default="{ row }">
             <el-tag size="small" :type="devType(row.deviationRate)">{{ pct(row.deviationRate) }}%</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="deviationReason" label="监管意见" min-width="240" show-overflow-tooltip />
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="caseStatusType(row.status)">{{ caseStatusText(row.status) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="170" fixed="right">

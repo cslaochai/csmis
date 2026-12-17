@@ -29,21 +29,21 @@
         <el-button type="primary" @click="openEdit()">新增规则</el-button>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="ruleCode" label="规则编码" width="150" />
-        <el-table-column prop="ruleName" label="规则名称" width="130" />
-        <el-table-column label="规则类型" width="130">
+        <el-table-column prop="ruleCode" label="规则编码" min-width="150" />
+        <el-table-column prop="ruleName" label="规则名称" min-width="130" />
+        <el-table-column label="规则类型" min-width="130">
           <template #default="{ row }">{{ ruleTypeText(row.ruleType) }}</template>
         </el-table-column>
-        <el-table-column label="稽核对象" width="110" align="center">
+        <el-table-column label="稽核对象" min-width="110" align="center">
           <template #default="{ row }">{{ row.target === 2 ? '机构报盘' : '经办结算单' }}</template>
         </el-table-column>
-        <el-table-column label="违规级别" width="90" align="center">
+        <el-table-column label="违规级别" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="severityType(row.severity)">{{ severityText(row.severity) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="description" label="规则说明" min-width="220" show-overflow-tooltip />
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }">
             <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
           </template>

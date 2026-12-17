@@ -81,27 +81,27 @@
     <!-- 列表 -->
     <div class="his-card p-3">
       <el-table :data="rows" v-loading="loading" size="small" border stripe>
-        <el-table-column prop="createTime" label="操作时间" width="160" />
-        <el-table-column prop="operType" label="类型" width="80" align="center">
+        <el-table-column prop="createTime" label="操作时间" min-width="160" />
+        <el-table-column prop="operType" label="类型" min-width="80" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="typeTag(row.operType)">{{ row.operType }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="operModule" label="模块" width="100" />
-        <el-table-column prop="operUser" label="操作人" width="100" />
+        <el-table-column prop="operModule" label="模块" min-width="100" />
+        <el-table-column prop="operUser" label="操作人" min-width="100" />
         <el-table-column prop="operDesc" label="说明" min-width="180" show-overflow-tooltip />
         <el-table-column prop="requestUri" label="请求地址" min-width="180" show-overflow-tooltip />
-        <el-table-column label="结果" width="80" align="center">
+        <el-table-column label="结果" min-width="80" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="row.operResult === 1 ? 'success' : 'danger'">
               {{ row.operResult === 1 ? '成功' : '失败' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="costMs" label="耗时" width="80" align="right">
+        <el-table-column prop="costMs" label="耗时" min-width="80" align="right">
           <template #default="{ row }">{{ row.costMs ?? 0 }} ms</template>
         </el-table-column>
-        <el-table-column prop="operIp" label="IP" width="120" />
+        <el-table-column prop="operIp" label="IP" min-width="120" />
         <el-table-column label="操作" width="90" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="showDetail(row)">详情</el-button>

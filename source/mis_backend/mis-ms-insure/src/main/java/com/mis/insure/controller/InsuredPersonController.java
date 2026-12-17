@@ -6,6 +6,7 @@ import com.mis.insure.dto.PersonQueryDTO;
 import com.mis.insure.dto.PersonSaveDTO;
 import com.mis.insure.dto.PersonStatusDTO;
 import com.mis.insure.service.InsuredPersonService;
+import com.mis.insure.vo.InsuredPersonStatsVO;
 import com.mis.insure.vo.InsuredPersonVO;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -33,9 +34,17 @@ public class InsuredPersonController {
     @GetMapping("/person/listPage")
     public Result<PageResult<InsuredPersonVO>> listPage(@RequestParam(required = false) String keyword,
                                                         @RequestParam(required = false) String insuranceType,
+                                                        @RequestParam(required = false) String personType,
+                                                        @RequestParam(required = false) Integer personStatus,
                                                         @RequestParam(defaultValue = "1") int pageNum,
                                                         @RequestParam(defaultValue = "10") int pageSize) {
-        return Result.success(personService.page(keyword, insuranceType, pageNum, pageSize));
+        return Result.success(personService.page(keyword, insuranceType, personType, personStatus, pageNum, pageSize));
+    }
+
+    /** 参保概况（人数、险种结构、个账余额合计、本月划入） */
+    @GetMapping("/person/stats")
+    public Result<InsuredPersonStatsVO> stats() {
+        return Result.success(personService.stats());
     }
 
     /** 新增/同步参保人 */

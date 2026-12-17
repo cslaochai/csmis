@@ -8,7 +8,8 @@
   >
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <el-form-item label="机构编码" prop="medinsCode">
-        <el-input v-model="form.medinsCode" placeholder="如 H4301000001" :disabled="!!row" />
+        <el-input v-model="form.medinsCode" placeholder="如 H43010400001（H-医院 / P-药店 + 6 位区划 + 5 位顺序）"
+          :disabled="!!row" />
       </el-form-item>
       <el-form-item label="机构名称" prop="medinsName">
         <el-input v-model="form.medinsName" placeholder="如 长沙市麓康医院" />

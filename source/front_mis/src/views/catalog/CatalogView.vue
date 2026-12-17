@@ -31,21 +31,21 @@
           </div>
         </div>
         <el-table :data="catalogList" size="small" v-loading="catLoading" :max-height="440">
-          <el-table-column prop="ybCode" label="医保编码" width="150" />
+          <el-table-column prop="ybCode" label="医保编码" min-width="150" />
           <el-table-column prop="name" label="名称" min-width="160" />
-          <el-table-column prop="category" label="类别" width="100" />
-          <el-table-column prop="spec" label="规格" width="110" />
-          <el-table-column prop="unit" label="单位" width="70" />
-          <el-table-column prop="payClass" label="支付类别" width="80" align="center">
+          <el-table-column prop="category" label="类别" min-width="100" />
+          <el-table-column prop="spec" label="规格" min-width="110" />
+          <el-table-column prop="unit" label="单位" min-width="70" />
+          <el-table-column prop="payClass" label="支付类别" min-width="80" align="center">
             <template #default="{ row }"><el-tag size="small" :type="payClassType(row.payClass)">{{ row.payClass }}类</el-tag></template>
           </el-table-column>
-          <el-table-column label="限价" align="right" width="90">
+          <el-table-column label="限价" align="right" min-width="90">
             <template #default="{ row }">{{ fmt(row.limitPrice) }}</template>
           </el-table-column>
-          <el-table-column label="自付比例" align="right" width="90">
+          <el-table-column label="自付比例" align="right" min-width="90">
             <template #default="{ row }">{{ (row.selfRatio * 100).toFixed(0) }}%</template>
           </el-table-column>
-          <el-table-column label="状态" width="80">
+          <el-table-column label="状态" min-width="80">
             <template #default="{ row }"><el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag></template>
           </el-table-column>
         </el-table>
@@ -69,15 +69,15 @@
           <el-button type="success" @click="runAutoMatch" :loading="matching">一键自动对照</el-button>
         </div>
         <el-table :data="mapList" size="small" v-loading="mapLoading" :max-height="440">
-          <el-table-column prop="hospItemCode" label="院内编码" width="110" />
+          <el-table-column prop="hospItemCode" label="院内编码" min-width="110" />
           <el-table-column prop="hospItemName" label="院内项目" min-width="150" />
-          <el-table-column prop="category" label="类别" width="100" />
-          <el-table-column label="对照状态" width="90">
+          <el-table-column prop="category" label="类别" min-width="100" />
+          <el-table-column label="对照状态" min-width="90">
             <template #default="{ row }"><el-tag size="small" :type="row.mapped ? 'success' : 'info'">{{ row.mapped ? '已对照' : '未对照' }}</el-tag></template>
           </el-table-column>
-          <el-table-column prop="ybCode" label="医保编码" width="150" />
+          <el-table-column prop="ybCode" label="医保编码" min-width="150" />
           <el-table-column prop="ybName" label="医保名称" min-width="140" />
-          <el-table-column prop="payClass" label="支付类别" width="80" align="center">
+          <el-table-column prop="payClass" label="支付类别" min-width="80" align="center">
             <template #default="{ row }"><span v-if="row.payClass"><el-tag size="small" :type="payClassType(row.payClass)">{{ row.payClass }}类</el-tag></span></template>
           </el-table-column>
           <el-table-column label="操作" width="140" fixed="right">

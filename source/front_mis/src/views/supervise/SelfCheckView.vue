@@ -23,15 +23,15 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">机构自查自纠（下发 → 自查 → 上报 → 整改 → 复核办结）</div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="taskNo" label="任务编号" width="150" />
-        <el-table-column prop="medinsName" label="定点机构" width="180" show-overflow-tooltip />
+        <el-table-column prop="taskNo" label="任务编号" min-width="150" />
+        <el-table-column prop="medinsName" label="定点机构" min-width="180" show-overflow-tooltip />
         <el-table-column prop="taskName" label="任务名称" min-width="160" show-overflow-tooltip />
         <el-table-column prop="checkScope" label="自查范围" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="deadline" label="整改截止" width="110" />
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column prop="deadline" label="整改截止" min-width="110" />
+        <el-table-column label="状态" min-width="100" align="center">
           <template #default="{ row }"><el-tag size="small" :type="selfStatusType(row.status)">{{ selfStatusText(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="reviewer" label="复核人" width="100" />
+        <el-table-column prop="reviewer" label="复核人" min-width="100" />
         <el-table-column prop="reviewOpinion" label="复核意见" min-width="160" show-overflow-tooltip />
         <el-table-column label="操作" width="240" fixed="right">
           <template #default="{ row }">

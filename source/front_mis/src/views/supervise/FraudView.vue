@@ -31,16 +31,16 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">大数据反欺诈模型库</div>
       <el-table :data="models" size="small" v-loading="modelLoading">
-        <el-table-column prop="modelCode" label="模型编码" width="130" />
+        <el-table-column prop="modelCode" label="模型编码" min-width="130" />
         <el-table-column prop="modelName" label="模型名称" min-width="160" show-overflow-tooltip />
-        <el-table-column label="类别" width="130">
+        <el-table-column label="类别" min-width="130">
           <template #default="{ row }">{{ categoryText(row.category) }}</template>
         </el-table-column>
-        <el-table-column label="风险" width="80" align="center">
+        <el-table-column label="风险" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="riskType(row.riskLevel)">{{ riskText(row.riskLevel) }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="algorithm" label="算法/规则" min-width="180" show-overflow-tooltip />
-        <el-table-column label="状态" width="80" align="center">
+        <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
@@ -87,19 +87,19 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">反欺诈线索（核查处置闭环）</div>
       <el-table :data="clues" size="small" v-loading="clueLoading">
-        <el-table-column prop="clueNo" label="线索号" width="150" />
-        <el-table-column prop="modelName" label="来源模型" width="150" show-overflow-tooltip />
-        <el-table-column prop="medinsName" label="涉及机构" width="130" show-overflow-tooltip />
-        <el-table-column prop="insuredName" label="涉及参保人" width="100" />
-        <el-table-column prop="bizNo" label="关联单号" width="130" show-overflow-tooltip />
-        <el-table-column label="涉及金额" width="120" align="right">
+        <el-table-column prop="clueNo" label="线索号" min-width="150" />
+        <el-table-column prop="modelName" label="来源模型" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="medinsName" label="涉及机构" min-width="130" show-overflow-tooltip />
+        <el-table-column prop="insuredName" label="涉及参保人" min-width="100" />
+        <el-table-column prop="bizNo" label="关联单号" min-width="130" show-overflow-tooltip />
+        <el-table-column label="涉及金额" min-width="120" align="right">
           <template #default="{ row }">{{ fmt(row.involveAmount) }}</template>
         </el-table-column>
         <el-table-column prop="clueDetail" label="线索详情" min-width="260" show-overflow-tooltip />
-        <el-table-column label="风险" width="80" align="center">
+        <el-table-column label="风险" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="riskType(row.riskLevel)">{{ riskText(row.riskLevel) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="clueStatusType(row.status)">{{ clueStatusText(row.status) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="220" fixed="right">

@@ -28,14 +28,14 @@
 
     <div class="his-card p-3">
       <el-table :data="list" size="small" v-loading="loading" @row-click="openDetail">
-        <el-table-column prop="settlementNo" label="结算清单号" width="160" />
-        <el-table-column prop="tradeNo" label="交易流水" width="150" />
-        <el-table-column prop="patientName" label="患者" width="80" />
-        <el-table-column prop="insuranceType" label="参保类型" width="110" />
-        <el-table-column prop="encounterType" label="类型" width="60" align="center" />
-        <el-table-column prop="receiptNo" label="医保回执号" width="150" />
-        <el-table-column prop="billDate" label="报盘日期" width="110" />
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column prop="settlementNo" label="结算清单号" min-width="160" />
+        <el-table-column prop="tradeNo" label="交易流水" min-width="150" />
+        <el-table-column prop="patientName" label="患者" min-width="80" />
+        <el-table-column prop="insuranceType" label="参保类型" min-width="110" />
+        <el-table-column prop="encounterType" label="类型" min-width="60" align="center" />
+        <el-table-column prop="receiptNo" label="医保回执号" min-width="150" />
+        <el-table-column prop="billDate" label="报盘日期" min-width="110" />
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">
               {{ row.status === 1 ? '已接收' : '已撤销' }}

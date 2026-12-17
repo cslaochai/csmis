@@ -33,15 +33,15 @@
         <el-button type="primary" @click="openEdit()">新增任务</el-button>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="inspectionNo" label="任务单号" width="170" />
+        <el-table-column prop="inspectionNo" label="任务单号" min-width="170" />
         <el-table-column prop="title" label="任务名称" min-width="200" show-overflow-tooltip />
-        <el-table-column prop="inspectType" label="检查类型" width="100" align="center" />
+        <el-table-column prop="inspectType" label="检查类型" min-width="100" align="center" />
         <el-table-column prop="targetOrg" label="被查机构" min-width="140" show-overflow-tooltip />
-        <el-table-column label="计划时间" width="180">
+        <el-table-column label="计划时间" min-width="180">
           <template #default="{ row }">{{ row.planStart }} ~ {{ row.planEnd }}</template>
         </el-table-column>
-        <el-table-column prop="leader" label="带队人" width="90" />
-        <el-table-column label="状态" width="90">
+        <el-table-column prop="leader" label="带队人" min-width="90" />
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="230" fixed="right">

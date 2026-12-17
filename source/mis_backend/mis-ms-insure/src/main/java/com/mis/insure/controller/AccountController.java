@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
@@ -27,6 +28,12 @@ public class AccountController {
     @GetMapping("/listPage")
     public Result<PageVO<AccountTxnVO>> listPage(@Valid AccountTxnQueryDTO q) {
         return Result.success(accountService.page(q));
+    }
+
+    /** 个人账户总览：余额合计、本月流入流出、今日笔数 */
+    @GetMapping("/stats")
+    public Result<com.mis.insure.vo.AccountStatsVO> stats() {
+        return Result.success(accountService.stats());
     }
 
     /** 个人账户查询（余额 + 流水明细） */
@@ -52,5 +59,13 @@ public class AccountController {
     @PostMapping("/accrueBatch")
     public Result<ActionVO> accrueBatch(@RequestParam(required = false) String payMonth) {
         return Result.success(accountService.accrueBatch(payMonth));
+    }
+
+    /** 个人账户划入（经办手工补划 / 年终清算 / 仿真按笔模拟缴费到账） */
+    @PostMapping("/credit")
+    public Result<ActionVO> credit(@RequestParam String idCard,
+                                   @RequestParam BigDecimal amount,
+                                   @RequestParam(required = false) String reason) {
+        return Result.success(accountService.credit(idCard, amount, reason));
     }
 }

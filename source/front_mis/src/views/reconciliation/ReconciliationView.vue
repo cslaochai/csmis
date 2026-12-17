@@ -17,28 +17,28 @@
 
     <div class="his-card p-3">
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="period" label="对账账期" width="100" />
-        <el-table-column label="台账笔数" align="right" width="90">
+        <el-table-column prop="period" label="对账账期" min-width="100" />
+        <el-table-column label="台账笔数" align="right" min-width="90">
           <template #default="{ row }">{{ row.billCount ?? 0 }}</template>
         </el-table-column>
-        <el-table-column label="清单笔数" align="right" width="90">
+        <el-table-column label="清单笔数" align="right" min-width="90">
           <template #default="{ row }">{{ row.listCount ?? 0 }}</template>
         </el-table-column>
-        <el-table-column label="平台核定统筹" align="right" width="125">
+        <el-table-column label="平台核定统筹" align="right" min-width="125">
           <template #default="{ row }"><span class="text-[#7C3AED]">{{ fmt(row.poolAmount) }}</span></template>
         </el-table-column>
-        <el-table-column label="机构申报统筹" align="right" width="125">
+        <el-table-column label="机构申报统筹" align="right" min-width="125">
           <template #default="{ row }"><span class="text-[#0E9488]">{{ fmt(row.insurancePay) }}</span></template>
         </el-table-column>
-        <el-table-column label="核定-申报差" align="right" width="110">
+        <el-table-column label="核定-申报差" align="right" min-width="110">
           <template #default="{ row }"><span class="text-gray-500">{{ fmt(row.diff) }}</span></template>
         </el-table-column>
-        <el-table-column label="对账差异" align="right" width="90">
+        <el-table-column label="对账差异" align="right" min-width="90">
           <template #default="{ row }">
             <span :class="(row.diffCount ?? 0) > 0 ? 'text-[#DC2626] font-semibold' : 'text-gray-400'">{{ row.diffCount ?? 0 }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" min-width="100">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
         </el-table-column>
         <el-table-column label="核实结论" min-width="180" show-overflow-tooltip>
@@ -67,31 +67,31 @@
         按账单号逐笔配对：台账申报 vs 清单申报必须一致。差一笔查一笔，缺清单的单据在这里可直接转催报。
       </div>
       <el-table :data="detailPaged" size="small" border stripe max-height="440">
-        <el-table-column prop="billNo" label="账单号" width="160" show-overflow-tooltip />
-        <el-table-column prop="settlementNo" label="受理流水" width="160" show-overflow-tooltip />
-        <el-table-column prop="listNo" label="清单号" width="160" show-overflow-tooltip />
-        <el-table-column prop="patientName" label="患者" width="80" />
-        <el-table-column prop="encounterType" label="类型" width="64" />
-        <el-table-column label="台账申报" width="110" align="right">
+        <el-table-column prop="billNo" label="账单号" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="settlementNo" label="受理流水" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="listNo" label="清单号" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="patientName" label="患者" min-width="80" />
+        <el-table-column prop="encounterType" label="类型" min-width="64" />
+        <el-table-column label="台账申报" min-width="110" align="right">
           <template #default="{ row }">{{ row.ledgerPay == null ? '-' : fmt(row.ledgerPay) }}</template>
         </el-table-column>
-        <el-table-column label="清单申报" width="110" align="right">
+        <el-table-column label="清单申报" min-width="110" align="right">
           <template #default="{ row }">{{ row.listPay == null ? '-' : fmt(row.listPay) }}</template>
         </el-table-column>
-        <el-table-column label="平台核定" width="110" align="right">
+        <el-table-column label="平台核定" min-width="110" align="right">
           <template #default="{ row }">{{ row.poolPay == null ? '-' : fmt(row.poolPay) }}</template>
         </el-table-column>
-        <el-table-column label="台账-清单" width="110" align="right">
+        <el-table-column label="台账-清单" min-width="110" align="right">
           <template #default="{ row }">
             <span :class="row.matchStatus === '一致' ? 'text-gray-400' : 'text-[#DC2626] font-semibold'">{{ fmt(row.diff) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="比对结果" width="110">
+        <el-table-column label="比对结果" min-width="110">
           <template #default="{ row }">
             <el-tag size="small" :type="matchType(row.matchStatus)">{{ row.matchStatus }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="periodTag" label="账期" width="90" />
+        <el-table-column prop="periodTag" label="账期" min-width="90" />
       </el-table>
       <template #footer>
         <div class="flex items-center justify-between">
@@ -110,11 +110,11 @@
         平台不代造；请生成催报通知交机构补传，未补传前该账期不能申报。
       </div>
       <el-table :data="missingPaged" size="small" border stripe max-height="380">
-        <el-table-column prop="billNo" label="账单号" width="170" show-overflow-tooltip />
-        <el-table-column prop="settlementNo" label="受理流水" width="170" show-overflow-tooltip />
-        <el-table-column prop="patientName" label="患者" width="90" />
-        <el-table-column prop="encounterType" label="类型" width="70" />
-        <el-table-column label="应报统筹" width="120" align="right">
+        <el-table-column prop="billNo" label="账单号" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="settlementNo" label="受理流水" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="patientName" label="患者" min-width="90" />
+        <el-table-column prop="encounterType" label="类型" min-width="70" />
+        <el-table-column label="应报统筹" min-width="120" align="right">
           <template #default="{ row }">{{ fmt(row.ledgerPay) }}</template>
         </el-table-column>
       </el-table>

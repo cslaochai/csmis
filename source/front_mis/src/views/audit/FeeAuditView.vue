@@ -34,18 +34,18 @@
         </el-radio-group>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="billNo" label="结算单号" width="160" />
-        <el-table-column prop="patientName" label="患者" width="90" />
+        <el-table-column prop="billNo" label="结算单号" min-width="160" />
+        <el-table-column prop="patientName" label="患者" min-width="90" />
         <el-table-column prop="itemName" label="费用项目" min-width="140" />
-        <el-table-column prop="category" label="类别" width="90" />
-        <el-table-column prop="payClass" label="支付类别" width="80" align="center">
+        <el-table-column prop="category" label="类别" min-width="90" />
+        <el-table-column prop="payClass" label="支付类别" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="payClassType(row.payClass)">{{ row.payClass }}类</el-tag></template>
         </el-table-column>
-        <el-table-column label="金额" align="right" width="100">
+        <el-table-column label="金额" align="right" min-width="100">
           <template #default="{ row }">{{ fmt(row.amount) }}</template>
         </el-table-column>
         <el-table-column prop="reason" label="审核要点" min-width="200" show-overflow-tooltip />
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="260" fixed="right">

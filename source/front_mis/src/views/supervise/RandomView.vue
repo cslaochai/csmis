@@ -29,20 +29,20 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">双随机抽查任务（随机抽机构 + 随机抽人员，结果公开）</div>
       <el-table :data="tasks" size="small" v-loading="taskLoading">
-        <el-table-column prop="taskNo" label="任务编号" width="150" />
+        <el-table-column prop="taskNo" label="任务编号" min-width="150" />
         <el-table-column prop="taskName" label="任务名称" min-width="180" show-overflow-tooltip />
-        <el-table-column label="检查类型" width="110">
+        <el-table-column label="检查类型" min-width="110">
           <template #default="{ row }"><el-tag size="small" type="primary">{{ checkTypeText(row.checkType) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="抽取机构" width="100" align="center">
+        <el-table-column label="抽取机构" min-width="100" align="center">
           <template #default="{ row }">{{ row.drawCount ?? 0 }} / {{ row.planCount ?? 0 }}</template>
         </el-table-column>
-        <el-table-column label="抽取人员" width="100" align="center">
+        <el-table-column label="抽取人员" min-width="100" align="center">
           <template #default="{ row }">{{ row.checkerCount ?? 0 }} / {{ row.planCheckerCount ?? 0 }}</template>
         </el-table-column>
-        <el-table-column prop="deptName" label="负责部门" width="130" />
-        <el-table-column prop="drawTime" label="抽取时间" width="165" />
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column prop="deptName" label="负责部门" min-width="130" />
+        <el-table-column prop="drawTime" label="抽取时间" min-width="165" />
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="taskStatusType(row.status)">{{ taskStatusText(row.status) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="230" fixed="right">
@@ -94,18 +94,18 @@
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">抽取名单与检查结果（一公开）</div>
       <el-table :data="results" size="small" v-loading="resultLoading">
-        <el-table-column prop="targetType" label="对象类型" width="110">
+        <el-table-column prop="targetType" label="对象类型" min-width="110">
           <template #default="{ row }"><el-tag size="small" :type="row.targetType === 1 ? 'primary' : 'warning'">{{ targetTypeText(row.targetType) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="targetName" label="对象名称" width="180" show-overflow-tooltip />
-        <el-table-column prop="targetCode" label="对象编码" width="130" />
-        <el-table-column prop="orgName" label="所属机构/部门" width="160" show-overflow-tooltip />
-        <el-table-column prop="taskName" label="所属任务" width="170" show-overflow-tooltip />
-        <el-table-column label="检查结果" width="100" align="center">
+        <el-table-column prop="targetName" label="对象名称" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="targetCode" label="对象编码" min-width="130" />
+        <el-table-column prop="orgName" label="所属机构/部门" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="taskName" label="所属任务" min-width="170" show-overflow-tooltip />
+        <el-table-column label="检查结果" min-width="100" align="center">
           <template #default="{ row }"><el-tag size="small" :type="checkResultType(row.result)">{{ checkResultText(row.result) }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="checkResult" label="检查情况" min-width="200" show-overflow-tooltip />
-        <el-table-column label="公开" width="90" align="center">
+        <el-table-column label="公开" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="publicType(row.publicFlag)">{{ publicText(row.publicFlag) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="150" fixed="right">

@@ -174,12 +174,105 @@ export function dailyRemit(id) {
 export function personListPage(params) {
   return request.get('/insure/person/listPage', { params: cleanParams(params) })
 }
+/** 参保概况：人数、险种结构、个账余额合计、本月划入 */
+export function personStats() {
+  return request.get('/insure/person/stats')
+}
+/** 个人账户查询：余额 + 累计划入/支出 + 流水明细 */
+export function accountInfo(idCard) {
+  return request.get('/insure/account/info', { params: { idCard } })
+}
+/** 个账流水分页（txnType=1 划入 / 2 结算划扣 / 3 支取 / 4 转出 / 5 转入 / 6 清退） */
+export function accountTxnPage(params) {
+  return request.get('/insure/account/listPage', { params: cleanParams(params) })
+}
+/** 个人账户总览：余额合计、本月流入流出、今日笔数 */
+export function accountStats() {
+  return request.get('/insure/account/stats')
+}
+
+// ---------------- 参保缴费（申报 → 到账 → 划入个账） ----------------
+export function payListPage(params) {
+  return request.get('/insure/pay/listPage', { params: cleanParams(params) })
+}
+/** 申报当月缴费：{ idCard, payMonth, payBase } */
+export function payDeclare(data) {
+  return request.post('/insure/pay/declare', data)
+}
+/** 缴费到账确认 */
+export function payReceive(idCard, payMonth) {
+  return request.post('/insure/pay/receive', null, { params: cleanParams({ idCard, payMonth }) })
+}
+/** 申报并立即到账（联调用） */
+export function payDeclareAndReceive(data) {
+  return request.post('/insure/pay/declareAndReceive', data)
+}
+/** 按缴费记录划入个人账户（不传 payRecordIds 表示该人全部未划入记录） */
+export function accountAccrue(idCard) {
+  return request.post('/insure/account/accrue', null, { params: { idCard } })
+}
 export function personSave(data) {
   return request.post('/insure/person/save', data)
 }
 /** 参保状态变更（停保 / 恢复） */
 export function personStatusChange(data) {
   return request.post('/insure/person/status', data)
+}
+
+// ---------------- 参保登记闭环（单位 → 增减变更 → 基数申报） ----------------
+export function groupListPage(params) {
+  return request.get('/insure/group/listPage', { params: cleanParams(params) })
+}
+/** 按统一社会信用代码查企业信息（名称/法人/地址/统筹区由此带出） */
+export function groupCreditLookup(code) {
+  return request.get('/insure/group/creditLookup', { params: { code } })
+}
+/** 单位登记/变更：带 id 为变更 */
+export function groupSave(data) {
+  return request.post('/insure/group/save', data)
+}
+/** 单位状态：1-正常 2-停保 3-注销（停保/注销同步中止单位在保人员） */
+export function groupStatus(id, status) {
+  return request.post('/insure/group/status', null, { params: { id, status } })
+}
+/** 按参保库回填单位参保人数 */
+export function groupRefreshCount(id) {
+  return request.post('/insure/group/refreshCount', null, { params: cleanParams({ id }) })
+}
+export function changeListPage(params) {
+  return request.get('/insure/change/listPage', { params: cleanParams(params) })
+}
+/** 办理人员增减变更：{ idCard, personName, changeType, unitName, payBase, effectiveDate, changeReason } */
+export function changeApply(data) {
+  return request.post('/insure/change/apply', data)
+}
+/** 按身份证带出参保人现有档案（增减变更表单回显） */
+export function changePersonBrief(idCard) {
+  return request.get('/insure/change/personBrief', { params: { idCard } })
+}
+export function payBaseListPage(params) {
+  return request.get('/insure/payBase/listPage', { params: cleanParams(params) })
+}
+/** 按单位申报年度缴费基数 */
+export function payBaseDeclare(data) {
+  return request.post('/insure/payBase/declare', data)
+}
+/** 基数申报审核通过，并把单位统一基数写回参保档案 */
+export function payBaseAudit(id) {
+  return request.post('/insure/payBase/audit', null, { params: { id } })
+}
+
+// ---------------- 统一社会信用代码库（单位名称/法人的维护入口） ----------------
+export function creditListPage(params) {
+  return request.get('/insure/credit/listPage', { params: cleanParams(params) })
+}
+/** 新增/修改信用代码库条目（带 id 为修改） */
+export function creditSave(data) {
+  return request.post('/insure/credit/save', data)
+}
+/** 删除信用代码库条目（已登记单位不允许删除） */
+export function creditDelete(id) {
+  return request.delete(`/insure/credit/${id}`)
 }
 
 // ---------------- 定点协议管理 ----------------
@@ -192,8 +285,13 @@ export function agreementUpsert(data) {
 export function agreementStatus(data) {
   return request.post('/agreement/status', data)
 }
-export function agreementAssess(id, score) {
-  return request.post('/agreement/assess', { id: String(id), score })
+/** 年度考核明细：分数按机构业务数据计算，不传分 */
+export function agreementAssessDetail(medinsCode, year) {
+  return request.get('/agreement/assessDetail', { params: cleanParams({ medinsCode, year }) })
+}
+/** 出具年度考核结论：重算并回写协议考核分 */
+export function agreementAssessRun(id, year) {
+  return request.post('/agreement/assessRun', null, { params: cleanParams({ id: String(id), year }) })
 }
 
 // ---------------- 手工（零星）报销 ----------------

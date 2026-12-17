@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
@@ -58,10 +59,52 @@ public class AccountServiceImpl implements AccountService {
         if (q.getTxnType() != null) {
             w.eq(MisAccountTxn::getTxnType, q.getTxnType());
         }
+        if (StringUtils.hasText(q.getBeginDate())) {
+            w.ge(MisAccountTxn::getTxnTime, java.time.LocalDate.parse(q.getBeginDate()).atStartOfDay());
+        }
+        if (StringUtils.hasText(q.getEndDate())) {
+            w.le(MisAccountTxn::getTxnTime, java.time.LocalDate.parse(q.getEndDate()).atTime(23, 59, 59));
+        }
         w.orderByDesc(MisAccountTxn::getId);
         Page<MisAccountTxn> res = txnMapper.selectPage(page, w);
         List<AccountTxnVO> vos = res.getRecords().stream().map(this::toVO).collect(Collectors.toList());
         return PageVO.of(vos, res.getTotal());
+    }
+
+    @Override
+    public com.mis.insure.vo.AccountStatsVO stats() {
+        com.mis.insure.vo.AccountStatsVO vo = new com.mis.insure.vo.AccountStatsVO();
+        java.util.Map<String, Object> personRow = personMapper.selectMaps(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<MisInsuredPerson>()
+                        .select("IFNULL(SUM(account_balance),0) AS bal",
+                                "SUM(CASE WHEN account_balance > 0 THEN 1 ELSE 0 END) AS cnt"))
+                .stream().findFirst().orElse(java.util.Map.of());
+        vo.setBalanceSum(dec(personRow.get("bal")));
+        vo.setAccountCount(dec(personRow.get("cnt")).longValue());
+
+        LocalDateTime monthStart = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+        LocalDateTime todayStart = LocalDate.now().atStartOfDay();
+        vo.setMonthIn(sumAmount(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<MisAccountTxn>()
+                .gt("amount", 0).ge("txn_time", monthStart).notLike("reason", "期初")));
+        vo.setMonthOut(sumAmount(new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<MisAccountTxn>()
+                .lt("amount", 0).ge("txn_time", monthStart)).abs());
+        vo.setTodayCount(txnMapper.selectCount(new LambdaQueryWrapper<MisAccountTxn>()
+                .ge(MisAccountTxn::getTxnTime, todayStart)));
+        vo.setTxnCount(txnMapper.selectCount(new LambdaQueryWrapper<>()));
+        return vo;
+    }
+
+    private BigDecimal sumAmount(com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<MisAccountTxn> w) {
+        java.util.Map<String, Object> row = txnMapper.selectMaps(w.select("IFNULL(SUM(amount),0) AS s"))
+                .stream().findFirst().orElse(java.util.Map.of());
+        return dec(row.get("s"));
+    }
+
+    private BigDecimal dec(Object v) {
+        if (v == null) {
+            return BigDecimal.ZERO;
+        }
+        return v instanceof Number n ? new BigDecimal(n.toString()) : new BigDecimal(v.toString());
     }
 
     @Override
@@ -277,6 +320,40 @@ public class AccountServiceImpl implements AccountService {
             }
         }
         return ActionVO.matched(total);
+    }
+
+    /**
+     * 个人账户直接划入：经办手工补划、年终清算划入、仿真环境按笔模拟缴费到账都走这里。
+     * <p>居民医保无个人账户、停保人员不划入，金额必须大于 0。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ActionVO credit(String idCard, BigDecimal amount, String reason) {
+        MisInsuredPerson person = personMapper.selectOne(new LambdaQueryWrapper<MisInsuredPerson>()
+                .eq(MisInsuredPerson::getIdCard, idCard)
+                .last("limit 1"));
+        if (person == null) {
+            return ActionVO.fail("参保人不存在");
+        }
+        if (person.getPersonStatus() == null || person.getPersonStatus() != 1) {
+            return ActionVO.fail("参保人已停保，不产生个人账户划入");
+        }
+        if (!"2".equals(person.getInsuranceType())) {
+            return ActionVO.fail("城乡居民医保不设个人账户，无需划入");
+        }
+        BigDecimal amt = amount == null ? BigDecimal.ZERO : amount.setScale(2, java.math.RoundingMode.HALF_UP);
+        if (amt.compareTo(BigDecimal.ZERO) <= 0) {
+            return ActionVO.fail("划入金额必须大于 0");
+        }
+        BigDecimal balance = person.getAccountBalance() == null ? BigDecimal.ZERO : person.getAccountBalance();
+        BigDecimal after = balance.add(amt);
+        person.setAccountBalance(after);
+        personMapper.updateById(person);
+        insertTxn(person.getIdCard(), person.getName(), 1, amt, after,
+                StringUtils.hasText(reason) ? reason : "个人账户划入",
+                "CR-" + LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
+                        + String.format("%04d", SEQ.incrementAndGet()));
+        return ActionVO.ok();
     }
 
     /** 缴费记录唯一标识（用于划入流水幂等） */

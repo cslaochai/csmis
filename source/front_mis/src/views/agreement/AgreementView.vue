@@ -25,20 +25,26 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">定点医药机构协议</div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="medinsCode" label="机构编码" width="140" />
+        <el-table-column prop="medinsCode" label="机构编码" min-width="140" />
         <el-table-column prop="medinsName" label="机构名称" min-width="160" show-overflow-tooltip />
-        <el-table-column label="机构类型" width="100">
+        <el-table-column label="机构类型" min-width="100">
           <template #default="{ row }">{{ medinsTypeText(row.medinsType) }}</template>
         </el-table-column>
-        <el-table-column prop="agreementNo" label="协议编号" width="140" />
-        <el-table-column label="签订日期" width="120">
+        <el-table-column prop="agreementNo" label="协议编号" min-width="140" />
+        <el-table-column label="签订日期" min-width="120">
           <template #default="{ row }">{{ row.signDate || '-' }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }"><el-tag size="small" :type="agreementStatusType(row.agreementStatus)">{{ agreementStatusText(row.agreementStatus) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="年度考核" width="90" align="center">
-          <template #default="{ row }">{{ row.annualScore ?? '-' }}</template>
+        <el-table-column label="年度考核" min-width="120" align="center">
+          <template #default="{ row }">
+            <template v-if="row.annualScore != null">
+              <span class="text-[#0B4F8A] font-semibold">{{ row.annualScore }}</span>
+              <el-tag size="small" class="ml-1" :type="gradeType(row.grade)">{{ row.grade }}</el-tag>
+            </template>
+            <span v-else class="text-[12px] text-[#98A9B8]">未考核</span>
+          </template>
         </el-table-column>
         <el-table-column label="操作" width="240" fixed="right">
           <template #default="{ row }">
@@ -60,15 +66,17 @@
     </div>
 
     <AgreementEdit v-model="editVisible" :row="currentRow" @saved="load" />
+    <AgreementAssess v-model="assessVisible" :row="currentRow" @done="load" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { agreementListPage, agreementStatus, agreementAssess } from '@/api/insurance'
+import { agreementListPage, agreementStatus } from '@/api/insurance'
 import { PAGE_SIZES } from '@/lib/pagination'
 import AgreementEdit from './AgreementEdit.vue'
+import AgreementAssess from './AgreementAssess.vue'
 import { MEDINS_TYPES, AGREEMENT_STATUS, medinsTypeText, agreementStatusText, agreementStatusType } from './agreementMeta'
 
 const list = ref([])
@@ -102,10 +110,13 @@ async function terminate(row) {
   const res = await agreementStatus({ id: row.id, agreementStatus: 2, remark: '解除服务协议' })
   if (res.data.ok) { ElMessage.success('已解除'); load() } else ElMessage.warning(res.data.error || '失败')
 }
-async function assess(row) {
-  const { value } = await ElMessageBox.prompt('请输入年度考核得分（0-100）', '年度考核', { inputValue: row.annualScore || 90 })
-  const res = await agreementAssess(row.id, Number(value))
-  if (res.data.ok) { ElMessage.success('已记录考核得分'); load() } else ElMessage.warning(res.data.error || '失败')
+const assessVisible = ref(false)
+function assess(row) {
+  currentRow.value = row
+  assessVisible.value = true
+}
+function gradeType(g) {
+  return { A: 'success', B: 'primary', C: 'warning', D: 'danger' }[g] || 'info'
 }
 onMounted(load)
 </script>

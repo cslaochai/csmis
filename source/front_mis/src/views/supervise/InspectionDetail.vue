@@ -32,13 +32,13 @@
           <el-button v-if="detail.task.status === '检查中'" type="primary" @click="openAdd">录入问题</el-button>
         </div>
         <el-table :data="detail.items" size="small">
-          <el-table-column prop="problemType" label="问题类型" width="120" />
+          <el-table-column prop="problemType" label="问题类型" min-width="120" />
           <el-table-column prop="problemDesc" label="问题描述" min-width="160" show-overflow-tooltip />
           <el-table-column prop="evidence" label="证据说明" min-width="140" show-overflow-tooltip />
-          <el-table-column label="涉及金额" align="right" width="110">
+          <el-table-column label="涉及金额" align="right" min-width="110">
             <template #default="{ row }">{{ fmt(row.involvedAmount) }}</template>
           </el-table-column>
-          <el-table-column prop="dispose" label="处置方式" width="90" align="center" />
+          <el-table-column prop="dispose" label="处置方式" min-width="90" align="center" />
           <el-table-column v-if="detail.task.status === '检查中'" label="操作" width="70" fixed="right">
             <template #default="{ row }">
               <el-button link type="danger" @click="onDeleteItem(row)">删除</el-button>

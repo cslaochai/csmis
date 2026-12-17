@@ -33,17 +33,17 @@
         </div>
       </div>
       <el-table :data="allPosts" size="small" v-loading="loading">
-        <el-table-column prop="empCode" label="工号" width="100" />
-        <el-table-column prop="empName" label="员工" width="110" />
-        <el-table-column prop="roleName" label="角色" width="150" />
-        <el-table-column prop="deptName" label="科室" width="150" />
-        <el-table-column label="主岗位" width="80" align="center">
+        <el-table-column prop="empCode" label="工号" min-width="100" />
+        <el-table-column prop="empName" label="员工" min-width="110" />
+        <el-table-column prop="roleName" label="角色" min-width="150" />
+        <el-table-column prop="deptName" label="科室" min-width="150" />
+        <el-table-column label="主岗位" min-width="80" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.isPrimary === 1" size="small" type="success">主</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="effectiveDate" label="生效日期" width="120" />
-        <el-table-column prop="expireDate" label="失效日期" width="120" />
+        <el-table-column prop="effectiveDate" label="生效日期" min-width="120" />
+        <el-table-column prop="expireDate" label="失效日期" min-width="120" />
       </el-table>
       <div class="flex justify-end mt-3">
         <el-pagination

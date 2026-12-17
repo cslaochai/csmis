@@ -38,6 +38,12 @@ public class MisInsureGroup implements Serializable {
     /** 统一社会信用代码 */
     private String socialCreditCode;
 
+    /** 法定代表人（信用代码带出） */
+    private String legalPerson;
+
+    /** 注册地址（信用代码带出） */
+    private String address;
+
     /** 联系人 */
     private String contactName;
 

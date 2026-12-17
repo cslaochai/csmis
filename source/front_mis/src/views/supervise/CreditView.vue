@@ -25,17 +25,17 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">信用管理（"驾照式"记分 / 联合奖惩）</div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column label="主体类型" width="100">
+        <el-table-column label="主体类型" min-width="100">
           <template #default="{ row }">{{ subjectTypeText(row.subjectType) }}</template>
         </el-table-column>
-        <el-table-column prop="subjectCode" label="主体编码" width="140" />
+        <el-table-column prop="subjectCode" label="主体编码" min-width="140" />
         <el-table-column prop="subjectName" label="主体名称" min-width="150" show-overflow-tooltip />
-        <el-table-column label="信用等级" width="90" align="center">
+        <el-table-column label="信用等级" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="levelType(row.creditLevel)">{{ creditLevelText(row.creditLevel) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="评分" width="80" align="center"><template #default="{ row }">{{ row.score ?? '-' }}</template></el-table-column>
-        <el-table-column label="违规记分" width="90" align="center"><template #default="{ row }">{{ row.violationCount ?? 0 }}</template></el-table-column>
-        <el-table-column label="奖惩" width="100">
+        <el-table-column label="评分" min-width="80" align="center"><template #default="{ row }">{{ row.score ?? '-' }}</template></el-table-column>
+        <el-table-column label="违规记分" min-width="90" align="center"><template #default="{ row }">{{ row.violationCount ?? 0 }}</template></el-table-column>
+        <el-table-column label="奖惩" min-width="100">
           <template #default="{ row }"><el-tag size="small" :type="punishTypeType(row.punishType)">{{ punishTypeText(row.punishType) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">

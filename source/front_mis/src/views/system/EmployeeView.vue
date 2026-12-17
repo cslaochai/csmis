@@ -27,16 +27,16 @@
     <!-- 表格区域 -->
     <el-card class="table-card" shadow="never">
       <el-table v-loading="loading" :data="tableData" :max-height="tableMaxHeight" stripe>
-        <el-table-column label="工号" prop="empCode" width="100"/>
-        <el-table-column label="员工姓名" prop="empName" width="120"/>
+        <el-table-column label="工号" prop="empCode" min-width="100"/>
+        <el-table-column label="员工姓名" prop="empName" min-width="120"/>
         <!-- 列表接口已脱敏（前 4 后 4，中间打星），页面直接渲染，不要再自己打码一次 -->
-        <el-table-column label="身份证号" prop="idCard" width="180">
+        <el-table-column label="身份证号" prop="idCard" min-width="180">
           <template #default="{ row }">
             <span :class="row.idCard ? '' : 'text-slate-300'">{{ row.idCard || '—' }}</span>
           </template>
         </el-table-column>
         <el-table-column label="主科室" min-width="120" prop="deptName"/>
-        <el-table-column label="员工类型" prop="empType" width="100">
+        <el-table-column label="员工类型" prop="empType" min-width="100">
           <template #default="{ row }">
             {{ getDictLabelByValue(empTypeOptions, row.empType) }}
           </template>
@@ -46,25 +46,25 @@
             {{ (row.deptNames && row.deptNames.length > 0) ? row.deptNames.join('、') : row.deptName }}
           </template>
         </el-table-column>
-        <el-table-column label="职位" prop="position" width="120">
+        <el-table-column label="职位" prop="position" min-width="120">
           <template #default="{ row }">
             {{ getDictLabelByValue(positionOptions, row.position) }}
           </template>
         </el-table-column>
-        <el-table-column label="职称" prop="title" width="120">
+        <el-table-column label="职称" prop="title" min-width="120">
           <template #default="{ row }">
             {{ getDictLabelByValue(titleOptions, row.title) }}
           </template>
         </el-table-column>
-        <el-table-column label="学历" prop="education" width="80">
+        <el-table-column label="学历" prop="education" min-width="80">
           <template #default="{ row }">
             {{ getDictLabelByValue(educationOptions, row.education) }}
           </template>
         </el-table-column>
-        <el-table-column label="联系电话" prop="phone" width="140"/>
+        <el-table-column label="联系电话" prop="phone" min-width="140"/>
         <el-table-column label="邮箱" min-width="100" prop="email"/>
-        <el-table-column label="入职日期" prop="hireDate" width="120"/>
-        <el-table-column label="状态" prop="status" width="80">
+        <el-table-column label="入职日期" prop="hireDate" min-width="120"/>
+        <el-table-column label="状态" prop="status" min-width="80">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
               {{ row.status === 1 ? '在职' : '离职' }}

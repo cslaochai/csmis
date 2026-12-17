@@ -56,17 +56,17 @@
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">追溯码台账</div>
       <el-table :data="codes" size="small" v-loading="codeLoading">
-        <el-table-column prop="code" label="追溯码" width="200" show-overflow-tooltip />
-        <el-table-column prop="drugName" label="药品名称" width="160" show-overflow-tooltip />
-        <el-table-column prop="spec" label="规格" width="120" show-overflow-tooltip />
-        <el-table-column prop="manufacturer" label="生产企业" width="170" show-overflow-tooltip />
-        <el-table-column prop="batchNo" label="批次号" width="120" />
-        <el-table-column prop="expireDate" label="有效期" width="110" />
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column prop="code" label="追溯码" min-width="200" show-overflow-tooltip />
+        <el-table-column prop="drugName" label="药品名称" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="spec" label="规格" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="manufacturer" label="生产企业" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="batchNo" label="批次号" min-width="120" />
+        <el-table-column prop="expireDate" label="有效期" min-width="110" />
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="codeStatusType(row.status)">{{ codeStatusText(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="billNo" label="核销结算单" width="140" />
-        <el-table-column label="核验次数" width="90" align="center">
+        <el-table-column prop="billNo" label="核销结算单" min-width="140" />
+        <el-table-column label="核验次数" min-width="90" align="center">
           <template #default="{ row }">{{ row.verifyCount ?? 0 }}</template>
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">
@@ -105,16 +105,16 @@
       </div>
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">核验日志（异常追溯留痕）</div>
       <el-table :data="logs" size="small" v-loading="logLoading">
-        <el-table-column prop="code" label="追溯码" width="190" show-overflow-tooltip />
-        <el-table-column prop="billNo" label="结算单号" width="140" />
-        <el-table-column prop="itemName" label="结算项目" width="160" show-overflow-tooltip />
-        <el-table-column prop="drugName" label="台账药品" width="150" show-overflow-tooltip />
-        <el-table-column label="核验结果" width="130" align="center">
+        <el-table-column prop="code" label="追溯码" min-width="190" show-overflow-tooltip />
+        <el-table-column prop="billNo" label="结算单号" min-width="140" />
+        <el-table-column prop="itemName" label="结算项目" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="drugName" label="台账药品" min-width="150" show-overflow-tooltip />
+        <el-table-column label="核验结果" min-width="130" align="center">
           <template #default="{ row }"><el-tag size="small" :type="verifyResultType(row.verifyResult)">{{ verifyResultText(row.verifyResult) }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="problemDesc" label="核验说明" min-width="280" show-overflow-tooltip />
-        <el-table-column prop="verifier" label="核验人" width="100" />
-        <el-table-column prop="verifyTime" label="核验时间" width="165" />
+        <el-table-column prop="verifier" label="核验人" min-width="100" />
+        <el-table-column prop="verifyTime" label="核验时间" min-width="165" />
       </el-table>
       <div class="flex justify-end mt-3">
         <el-pagination

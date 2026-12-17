@@ -27,21 +27,21 @@
         </div>
 
         <el-table :data="transfers" size="small" v-loading="transferLoading" class="mt-3">
-          <el-table-column prop="transferNo" label="转移单号" width="150" />
-          <el-table-column prop="personName" label="参保人" width="100" />
-          <el-table-column prop="idCard" label="身份证号" width="180" />
-          <el-table-column label="类型" width="100">
+          <el-table-column prop="transferNo" label="转移单号" min-width="150" />
+          <el-table-column prop="personName" label="参保人" min-width="100" />
+          <el-table-column prop="idCard" label="身份证号" min-width="180" />
+          <el-table-column label="类型" min-width="100">
             <template #default="{ row }">{{ transferTypeText(row.transferType) }}</template>
           </el-table-column>
-          <el-table-column prop="fromRegion" label="转出统筹区" width="120" />
-          <el-table-column prop="toRegion" label="转入统筹区" width="120" />
-          <el-table-column label="缴费年限" width="100" align="right">
+          <el-table-column prop="fromRegion" label="转出统筹区" min-width="120" />
+          <el-table-column prop="toRegion" label="转入统筹区" min-width="120" />
+          <el-table-column label="缴费年限" min-width="100" align="right">
             <template #default="{ row }">{{ row.payYears ?? '-' }} 年</template>
           </el-table-column>
-          <el-table-column label="结转余额" width="110" align="right">
+          <el-table-column label="结转余额" min-width="110" align="right">
             <template #default="{ row }">{{ row.fundBalance != null ? fmt(row.fundBalance) : '-' }}</template>
           </el-table-column>
-          <el-table-column label="状态" width="90" align="center">
+          <el-table-column label="状态" min-width="90" align="center">
             <template #default="{ row }"><el-tag size="small" :type="transferStatusType(row.status)">{{ transferStatusText(row.status) }}</el-tag></template>
           </el-table-column>
           <el-table-column label="操作" width="200" fixed="right">
@@ -109,22 +109,22 @@
         </div>
 
         <el-table :data="accounts" size="small" v-loading="accountLoading" class="mt-3">
-          <el-table-column prop="txnNo" label="流水号" width="180" />
-          <el-table-column prop="personName" label="参保人" width="100" />
-          <el-table-column prop="idCard" label="身份证号" width="180" />
-          <el-table-column label="类型" width="110" align="center">
+          <el-table-column prop="txnNo" label="流水号" min-width="180" />
+          <el-table-column prop="personName" label="参保人" min-width="100" />
+          <el-table-column prop="idCard" label="身份证号" min-width="180" />
+          <el-table-column label="类型" min-width="110" align="center">
             <template #default="{ row }"><el-tag size="small" :type="txnTypeType(row.txnType)">{{ txnTypeText(row.txnType) }}</el-tag></template>
           </el-table-column>
-          <el-table-column label="发生金额" width="120" align="right">
+          <el-table-column label="发生金额" min-width="120" align="right">
             <template #default="{ row }">
               <span :class="row.amount < 0 ? 'text-[#DC2626]' : 'text-[#16A34A]'">{{ fmt(row.amount) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="交易后余额" width="120" align="right">
+          <el-table-column label="交易后余额" min-width="120" align="right">
             <template #default="{ row }">{{ fmt(row.balanceAfter) }}</template>
           </el-table-column>
           <el-table-column prop="reason" label="事由" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="txnTime" label="交易时间" width="165" />
+          <el-table-column prop="txnTime" label="交易时间" min-width="165" />
         </el-table>
         <div class="flex justify-end mt-3">
           <el-pagination
@@ -162,19 +162,19 @@
         </div>
 
         <el-table :data="chronics" size="small" v-loading="chronicLoading" class="mt-3">
-          <el-table-column prop="recordNo" label="认定单号" width="150" />
-          <el-table-column prop="personName" label="参保人" width="100" />
-          <el-table-column prop="idCard" label="身份证号" width="180" />
+          <el-table-column prop="recordNo" label="认定单号" min-width="150" />
+          <el-table-column prop="personName" label="参保人" min-width="100" />
+          <el-table-column prop="idCard" label="身份证号" min-width="180" />
           <el-table-column prop="diseaseName" label="病种" min-width="160" show-overflow-tooltip />
-          <el-table-column label="待遇类别" width="130">
+          <el-table-column label="待遇类别" min-width="130">
             <template #default="{ row }"><el-tag size="small" type="primary">{{ diseaseLevelText(row.diseaseLevel) }}</el-tag></template>
           </el-table-column>
-          <el-table-column prop="doctor" label="申请医师" width="100" />
-          <el-table-column prop="hospital" label="定点机构" width="160" show-overflow-tooltip />
-          <el-table-column label="有效期" width="180">
+          <el-table-column prop="doctor" label="申请医师" min-width="100" />
+          <el-table-column prop="hospital" label="定点机构" min-width="160" show-overflow-tooltip />
+          <el-table-column label="有效期" min-width="180">
             <template #default="{ row }">{{ row.validFrom || '-' }} ~ {{ row.validTo || '-' }}</template>
           </el-table-column>
-          <el-table-column label="状态" width="90" align="center">
+          <el-table-column label="状态" min-width="90" align="center">
             <template #default="{ row }"><el-tag size="small" :type="chronicStatusType(row.status)">{{ chronicStatusText(row.status) }}</el-tag></template>
           </el-table-column>
           <el-table-column label="操作" width="150" fixed="right">

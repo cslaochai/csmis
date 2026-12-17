@@ -38,19 +38,19 @@
         </el-button>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="suspicionNo" label="疑点单号" width="170" />
-        <el-table-column prop="ruleName" label="命中规则" width="120" />
-        <el-table-column prop="patientName" label="患者" width="90" />
-        <el-table-column label="来源" width="100" align="center">
+        <el-table-column prop="suspicionNo" label="疑点单号" min-width="170" />
+        <el-table-column prop="ruleName" label="命中规则" min-width="120" />
+        <el-table-column prop="patientName" label="患者" min-width="90" />
+        <el-table-column label="来源" min-width="100" align="center">
           <template #default="{ row }">{{ row.bizSource === 2 ? '机构报盘' : '经办结算单' }}</template>
         </el-table-column>
         <el-table-column prop="bizNo" label="来源单据号" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="encounterType" label="就诊类型" width="80" align="center" />
-        <el-table-column label="涉及金额" align="right" width="110">
+        <el-table-column prop="encounterType" label="就诊类型" min-width="80" align="center" />
+        <el-table-column label="涉及金额" align="right" min-width="110">
           <template #default="{ row }">{{ fmt(row.involvedAmount) }}</template>
         </el-table-column>
         <el-table-column prop="reason" label="疑点说明" min-width="220" show-overflow-tooltip />
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">

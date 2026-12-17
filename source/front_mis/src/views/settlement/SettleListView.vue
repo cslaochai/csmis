@@ -51,32 +51,32 @@
 
     <div class="his-card p-3">
       <el-table :data="rows" v-loading="loading" size="small" border stripe>
-        <el-table-column prop="listNo" label="清单号" width="160" />
-        <el-table-column label="结算单号" width="160">
+        <el-table-column prop="listNo" label="清单号" min-width="160" />
+        <el-table-column label="结算单号" min-width="160">
           <template #default="{ row }">
             <el-button link type="primary" @click="openBill(row)">{{ row.billNo }}</el-button>
           </template>
         </el-table-column>
-        <el-table-column prop="patientName" label="患者" width="90" />
-        <el-table-column prop="idCardMask" label="证件号" width="160" />
-        <el-table-column prop="insuranceType" label="险种" width="90" />
-        <el-table-column prop="encounterType" label="就诊" width="70" />
-        <el-table-column prop="itemCount" label="项目数" width="80" align="right" />
-        <el-table-column label="总费用" width="110" align="right">
+        <el-table-column prop="patientName" label="患者" min-width="90" />
+        <el-table-column prop="idCardMask" label="证件号" min-width="160" />
+        <el-table-column prop="insuranceType" label="险种" min-width="90" />
+        <el-table-column prop="encounterType" label="就诊" min-width="70" />
+        <el-table-column prop="itemCount" label="项目数" min-width="80" align="right" />
+        <el-table-column label="总费用" min-width="110" align="right">
           <template #default="{ row }">{{ fmt(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column label="基金支付" width="110" align="right">
+        <el-table-column label="基金支付" min-width="110" align="right">
           <template #default="{ row }">{{ fmt(row.insurancePay) }}</template>
         </el-table-column>
-        <el-table-column prop="listVersion" label="版本" width="70" align="center" />
-        <el-table-column prop="uploadBatchNo" label="上传批次" width="120" />
-        <el-table-column label="质控状态" width="100" align="center">
+        <el-table-column prop="listVersion" label="版本" min-width="70" align="center" />
+        <el-table-column prop="uploadBatchNo" label="上传批次" min-width="120" />
+        <el-table-column label="质控状态" min-width="100" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="checkTag(row.checkStatus)">{{ checkText(row.checkStatus) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="uploadTime" label="上传时间" width="160" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column prop="uploadTime" label="上传时间" min-width="160" />
+        <el-table-column label="操作" width="132" fixed="right">
           <template #default="{ row }">
             <template v-if="row.checkStatus === 0 || row.checkStatus === 2">
               <el-button link type="success" @click="doCheck(row, 1)">质控通过</el-button>

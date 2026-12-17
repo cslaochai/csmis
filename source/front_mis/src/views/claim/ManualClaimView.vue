@@ -25,18 +25,18 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">手工（零星）报销</div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="claimNo" label="报销单号" width="160" />
-        <el-table-column prop="personName" label="姓名" width="90" />
-        <el-table-column label="类型" width="80">
+        <el-table-column prop="claimNo" label="报销单号" min-width="160" />
+        <el-table-column prop="personName" label="姓名" min-width="90" />
+        <el-table-column label="类型" min-width="80">
           <template #default="{ row }">{{ claimTypeText(row.claimType) }}</template>
         </el-table-column>
-        <el-table-column label="费用总额" align="right" width="110">
+        <el-table-column label="费用总额" align="right" min-width="110">
           <template #default="{ row }">{{ fmt(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column label="核定统筹" align="right" width="110">
+        <el-table-column label="核定统筹" align="right" min-width="110">
           <template #default="{ row }">{{ fmt(row.insurancePay) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }"><el-tag size="small" :type="claimStatusType(row.status)">{{ claimStatusText(row.status) }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="180" fixed="right">

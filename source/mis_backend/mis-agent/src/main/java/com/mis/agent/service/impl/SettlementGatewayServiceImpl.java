@@ -11,6 +11,9 @@ import com.mis.agent.dto.CancelSettlementDTO;
 import com.mis.agent.dto.UploadSettlementDTO;
 import com.mis.agent.support.PayloadUnpacker;
 import com.mis.settle.engine.PolicyEngine;
+import com.mis.settle.mapper.DrgSettleMapper;
+import com.mis.settle.service.DrgSettleService;
+import com.mis.settle.vo.DrgSettleVO;
 import com.mis.domain.entity.MisInsuredPerson;
 import com.mis.settle.entity.MisMessage;
 import com.mis.settle.entity.MisSettleList;
@@ -54,6 +57,12 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
     private final MisProperties properties;
     private final ObjectMapper objectMapper;
     private final JdbcTemplate jdbcTemplate;
+    /**
+     * DRG 核定：4101 清单上传后由医保端自己分组、自己算钱，回执把组码与金额带回医院。
+     * 这一步是「医保结算经办机构」的本职——不通它，上传清单就只是留档，永远不产生病组应付。
+     */
+    private final DrgSettleService drgSettleService;
+    private final DrgSettleMapper drgSettleMapper;
 
     public SettlementGatewayServiceImpl(MisSettlementMapper settlementMapper,
                                         MisMessageMapper messageMapper,
@@ -62,7 +71,9 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
                                         PolicyEngine policyEngine,
                                         MisProperties properties,
                                         ObjectMapper objectMapper,
-                                        JdbcTemplate jdbcTemplate) {
+                                        JdbcTemplate jdbcTemplate,
+                                        DrgSettleService drgSettleService,
+                                        DrgSettleMapper drgSettleMapper) {
         this.settlementMapper = settlementMapper;
         this.messageMapper = messageMapper;
         this.personMapper = personMapper;
@@ -71,6 +82,8 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         this.properties = properties;
         this.objectMapper = objectMapper;
         this.jdbcTemplate = jdbcTemplate;
+        this.drgSettleService = drgSettleService;
+        this.drgSettleMapper = drgSettleMapper;
     }
 
     @Override
@@ -200,26 +213,103 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
 
         // 5.5) 4101 就是「结算清单上传」：同一次报盘必须同时落清单表，
         //      否则台账与清单永远只有一侧，月末对账必然全量不平。
-        upsertSettleList(s, dto);
+        MisSettleList list = upsertSettleList(s, dto);
+
+        // 5.6) 清单明细与 DRG 核定：先落诊断/手术（分组事实），再由医保端自己分组算钱。
+        //      分组失败不影响受理（清单已经收下），结果以 grouped=false + 说明回执带回。
+        DrgSettleVO drg = null;
+        if (list != null) {
+            saveListDetails(list, dto);
+            try {
+                drg = drgSettleService.settle(settlementNo);
+            } catch (RuntimeException e) {
+                log.error("[4101] 清单 {} DRG 核定失败：{}", settlementNo, e.getMessage(), e);
+            }
+        }
 
         // 6) 报文台账
         saveMessage("4101", dto.getTradeNo(), null, 1, receiptNo, null, rawPayload);
 
-        return successReceipt(dto, receiptNo, settlementNo, poolConfirm,
+        ReceiptVO receipt = successReceipt(dto, receiptNo, settlementNo, poolConfirm,
                 (revived
                         ? "撤销后重新报盘，已在原结算单上恢复受理（回执号重出）"
                         : "医保结算经办平台已接收结算信息（模拟医保局核心系统回执）")
                         + (warn == null ? "" : "；告警：" + warn),
                 replyTime);
+        fillDrg(receipt, drg);
+        return receipt;
+    }
+
+    /**
+     * 把 DRG 核定结果挂到回执上：医院端据此写回「医保核定」金额，与院内预判并列比对。
+     */
+    private void fillDrg(ReceiptVO receipt, DrgSettleVO drg) {
+        if (drg == null) {
+            return;
+        }
+        receipt.setDrgCode(drg.getDrgCode());
+        receipt.setDrgName(drg.getDrgName());
+        receipt.setGrouperVersion(drg.getGrouperVersion());
+        receipt.setWeight(drg.getWeight());
+        receipt.setRate(drg.getRate());
+        receipt.setCoefficient(drg.getCoefficient());
+        receipt.setStandardAmount(drg.getStandardAmount());
+        receipt.setPayAmount(drg.getPayAmount());
+        receipt.setProfitLoss(drg.getProfitLoss());
+        receipt.setGroupNote(drg.getRuleNote());
+        receipt.setSettleNote(drg.getSettleNote());
+    }
+
+    /**
+     * 落清单诊断与手术：这是医保端分组的唯一事实来源。
+     *
+     * <p>重报按清单号覆盖（先删后插）：上一版多出来的诊断若残留，同一份病案会分到别的组，
+     * 回执金额跟着漂移，事后没人能说清为什么变。
+     */
+    private void saveListDetails(MisSettleList list, UploadSettlementDTO dto) {
+        drgSettleMapper.clearDiags(list.getId());
+        drgSettleMapper.clearOpers(list.getId());
+        if (dto.getDiags() != null) {
+            for (UploadSettlementDTO.Diag diag : dto.getDiags()) {
+                if (!StringUtils.hasText(diag.getDiagCode())) {
+                    continue;
+                }
+                drgSettleMapper.insertDiag(list.getId(), list.getListNo(),
+                        StringUtils.hasText(diag.getDiagType()) ? diag.getDiagType() : "2",
+                        diag.getDiagCode(), diag.getDiagName(), diag.getAdmitCondition());
+            }
+        }
+        if (dto.getOpers() != null) {
+            for (UploadSettlementDTO.Oper oper : dto.getOpers()) {
+                if (!StringUtils.hasText(oper.getOperCode())) {
+                    continue;
+                }
+                drgSettleMapper.insertOper(list.getId(), list.getListNo(),
+                        oper.getOperSeq() == null ? 1 : oper.getOperSeq(),
+                        oper.getOperCode(), oper.getOperName(), parseDate(oper.getOperDate()));
+            }
+        }
+    }
+
+    /** 手术日期容错：报文可能给 yyyy-MM-dd，也可能给空串，解析不了就当没填 */
+    private static LocalDate parseDate(String text) {
+        if (!StringUtils.hasText(text) || text.length() < 10) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(text.substring(0, 10));
+        } catch (RuntimeException e) {
+            return null;
+        }
     }
 
     /**
      * 4101 落清单：清单号取报文里的结算清单号（机构生成），账单号与台账同键，
      * 供月末对账按账单号逐笔配对。同一清单号重复上传按版本覆盖，幂等。
      */
-    private void upsertSettleList(MisSettlement s, UploadSettlementDTO dto) {
+    private MisSettleList upsertSettleList(MisSettlement s, UploadSettlementDTO dto) {
         if (!StringUtils.hasText(s.getSettlementNo())) {
-            return;
+            return null;
         }
         MisSettleList list = settleListMapper.selectOne(new LambdaQueryWrapper<MisSettleList>()
                 .eq(MisSettleList::getListNo, s.getSettlementNo())
@@ -248,6 +338,7 @@ public class SettlementGatewayServiceImpl implements SettlementGatewayService {
         } else {
             settleListMapper.updateById(list);
         }
+        return list;
     }
 
     /** 身份证掩码：前 6 后 4，中间固定 8 位星号 */

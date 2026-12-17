@@ -32,18 +32,18 @@
         <div class="text-[12px] text-gray-500">本页合计 {{ fmt(pageSum) }} 元</div>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="recoverNo" label="追回单号" width="170" />
-        <el-table-column label="来源" width="100" align="center">
+        <el-table-column prop="recoverNo" label="追回单号" min-width="170" />
+        <el-table-column label="来源" min-width="100" align="center">
           <template #default="{ row }">{{ { 1: '疑点稽核', 2: '飞检', 3: '反欺诈线索' }[row.sourceType] || '疑点稽核' }}</template>
         </el-table-column>
-        <el-table-column prop="sourceNo" label="来源单号" width="170" show-overflow-tooltip />
+        <el-table-column prop="sourceNo" label="来源单号" min-width="170" show-overflow-tooltip />
         <el-table-column prop="targetOrgName" label="定点机构" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="month" label="所属账期" width="90" align="center" />
-        <el-table-column label="追回金额" align="right" width="120">
+        <el-table-column prop="month" label="所属账期" min-width="90" align="center" />
+        <el-table-column label="追回金额" align="right" min-width="120">
           <template #default="{ row }">{{ fmt(row.recoverAmount) }}</template>
         </el-table-column>
         <el-table-column prop="reason" label="追回原因" min-width="200" show-overflow-tooltip />
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">

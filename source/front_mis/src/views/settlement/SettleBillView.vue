@@ -31,25 +31,25 @@
 
     <div class="his-card p-3">
       <el-table :data="list" size="small" v-loading="loading" @row-click="openDetail">
-        <el-table-column prop="billNo" label="结算单号" width="160" />
-        <el-table-column prop="patientName" label="患者" width="90" />
-        <el-table-column prop="insuranceType" label="参保类型" width="100" />
-        <el-table-column prop="settleType" label="类型" width="70" />
-        <el-table-column prop="dept" label="科室" width="110" />
-        <el-table-column label="总费用" align="right" width="100">
+        <el-table-column prop="billNo" label="结算单号" min-width="152" />
+        <el-table-column prop="patientName" label="患者" min-width="90" />
+        <el-table-column prop="insuranceType" label="参保类型" min-width="100" />
+        <el-table-column prop="settleType" label="类型" min-width="70" />
+        <el-table-column prop="dept" label="科室" min-width="96" />
+        <el-table-column label="总费用" align="right" min-width="100">
           <template #default="{ row }">{{ fmt(row.totalAmount) }}</template>
         </el-table-column>
-        <el-table-column label="统筹支付" align="right" width="100">
+        <el-table-column label="统筹支付" align="right" min-width="100">
           <template #default="{ row }"><span class="text-[#7C3AED]">{{ fmt(row.insurancePay) }}</span></template>
         </el-table-column>
-        <el-table-column label="现金支付" align="right" width="100">
+        <el-table-column label="现金支付" align="right" min-width="100">
           <template #default="{ row }"><span class="text-[#DC2626]">{{ fmt(row.cashPay) }}</span></template>
         </el-table-column>
-        <el-table-column prop="settleTime" label="结算时间" width="140" />
-        <el-table-column label="状态" width="80">
+        <el-table-column prop="settleTime" label="结算时间" min-width="140" />
+        <el-table-column label="状态" min-width="80">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="操作" width="230" fixed="right">
+        <el-table-column label="操作" width="262" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click.stop="openDetail(row)">明细</el-button>
             <el-button link type="primary" @click.stop="openList(row)">结算清单</el-button>
@@ -86,11 +86,11 @@
         </el-descriptions>
         <el-table :data="detail.items" size="small" border class="mt-3">
           <el-table-column prop="name" label="项目" min-width="140" />
-          <el-table-column prop="payClass" label="类别" width="70" align="center">
+          <el-table-column prop="payClass" label="类别" min-width="70" align="center">
             <template #default="{ row }"><el-tag size="small" :type="payClassType(row.payClass)">{{ row.payClass }}类</el-tag></template>
           </el-table-column>
-          <el-table-column prop="qty" label="数量" width="60" align="right" />
-          <el-table-column label="金额" align="right" width="100">
+          <el-table-column prop="qty" label="数量" min-width="60" align="right" />
+          <el-table-column label="金额" align="right" min-width="100">
             <template #default="{ row }">{{ fmt(row.qty * row.price) }}</template>
           </el-table-column>
         </el-table>

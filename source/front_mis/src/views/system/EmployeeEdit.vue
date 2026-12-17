@@ -121,7 +121,7 @@
             <span v-if="certRows.length > 0" class="text-sm text-slate-500">共 {{ certRows.length }} 本证书</span>
           </div>
           <el-table v-if="formData.id" :data="certRows" border max-height="260" size="small">
-            <el-table-column width="130">
+            <el-table-column min-width="130">
               <template #header><span class="text-red-500">*</span> 证书类型</template>
               <template #default="{ row }">
                 <el-select v-model="row.certType" class="w-full" filterable placeholder="请选择证书类型">
@@ -134,13 +134,13 @@
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column width="220">
+            <el-table-column min-width="220">
               <template #header><span class="text-red-500">*</span> 证书编号</template>
               <template #default="{ row }">
                 <el-input v-model="row.certNo" maxlength="64" placeholder="请输入证书编号"/>
               </template>
             </el-table-column>
-            <el-table-column width="150">
+            <el-table-column min-width="150">
               <template #header>发证日期</template>
               <template #default="{ row }">
                 <el-date-picker
@@ -152,7 +152,7 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column width="150">
+            <el-table-column min-width="150">
               <template #header>有效期至</template>
               <template #default="{ row }">
                 <div class="flex flex-col gap-1">
@@ -169,7 +169,7 @@
                 </div>
               </template>
             </el-table-column>
-            <el-table-column width="150">
+            <el-table-column min-width="150">
               <template #header>发证机关</template>
               <template #default="{ row }">
                 <el-select v-model="row.issueOrg" class="w-full" clearable filterable placeholder="请选择发证机关">

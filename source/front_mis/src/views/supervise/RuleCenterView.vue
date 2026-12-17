@@ -51,15 +51,15 @@
         <div class="text-[12px] text-[#7a8a99]">四类规则/模型统一查看，新增与编辑回各自专页维护</div>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column label="来源" width="110" align="center">
+        <el-table-column label="来源" min-width="110" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="sourceTagType(row.sourceType)">{{ row.sourceName }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="ruleCode" label="编码" width="150" show-overflow-tooltip />
+        <el-table-column prop="ruleCode" label="编码" min-width="150" show-overflow-tooltip />
         <el-table-column prop="ruleName" label="名称" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="typeLabel" label="类型" width="120" show-overflow-tooltip />
-        <el-table-column label="风险" width="90" align="center">
+        <el-table-column prop="typeLabel" label="类型" min-width="120" show-overflow-tooltip />
+        <el-table-column label="风险" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="riskType(row.riskLevel)">{{ row.riskLevelText }}</el-tag>
           </template>
@@ -74,7 +74,7 @@
             <span class="text-[12px] text-[#5b6b7c]">{{ row.extra || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }">
             <el-switch
               :model-value="row.status" :active-value="1" :inactive-value="0"
@@ -82,7 +82,7 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="更新时间" width="160" align="center">
+        <el-table-column label="更新时间" min-width="160" align="center">
           <template #default="{ row }">{{ fmtTime(row.updateTime) }}</template>
         </el-table-column>
         <el-table-column label="操作" width="80" fixed="right" align="center">

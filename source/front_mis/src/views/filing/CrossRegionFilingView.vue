@@ -18,36 +18,36 @@
 
     <div class="his-card p-3">
       <el-table :data="list" size="small" v-loading="loading" :max-height="460">
-        <el-table-column prop="name" label="姓名" width="65" />
-        <el-table-column prop="idCardMask" label="身份证号" width="150" />
-        <el-table-column label="参保地" width="95">
+        <el-table-column prop="name" label="姓名" min-width="65" />
+        <el-table-column prop="idCardMask" label="身份证号" min-width="150" />
+        <el-table-column label="参保地" min-width="95">
           <template #default="{ row }">
             <div>{{ row.insuranceArea || '—' }}</div>
             <div v-if="row.insuranceAreaCode" class="text-xs text-gray-400">{{ row.insuranceAreaCode }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="就医医院" width="125">
+        <el-table-column label="就医医院" min-width="125">
           <template #default="{ row }">
             <div>{{ row.hospital || '—' }}</div>
             <div v-if="row.medinsCode" class="text-xs text-gray-400">{{ row.medinsCode }}</div>
           </template>
         </el-table-column>
-        <el-table-column prop="fromArea" label="就医地" width="80" />
-        <el-table-column label="备案原因" width="95">
+        <el-table-column prop="fromArea" label="就医地" min-width="80" />
+        <el-table-column label="备案原因" min-width="95">
           <template #default="{ row }">{{ row.reasonLabel || row.reason || '—' }}</template>
         </el-table-column>
-        <el-table-column label="有效期" width="125">
+        <el-table-column label="有效期" min-width="125">
           <template #default="{ row }">
             <div class="text-xs">{{ row.validStart || '—' }}</div>
             <div class="text-xs text-gray-400">{{ row.validEnd || '—' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="75">
+        <el-table-column label="状态" min-width="75">
           <template #default="{ row }">
             <el-tag size="small" :type="statusTag(row.status)" disable-transitions>{{ row.statusLabel || statusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150" fixed="right">
+        <el-table-column label="操作" width="172" fixed="right">
           <template #default="{ row }">
             <el-button v-if="Number(row.status) === 0" link type="success" @click="audit(row, true)">通过</el-button>
             <el-button v-if="Number(row.status) === 0" link type="danger" @click="audit(row, false)">驳回</el-button>

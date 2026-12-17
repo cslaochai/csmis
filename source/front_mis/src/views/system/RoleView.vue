@@ -27,9 +27,9 @@
     <!-- 表格区域 -->
     <el-card class="table-card" shadow="never">
       <el-table v-loading="loading" :data="tableData" :max-height="tableMaxHeight" stripe>
-        <el-table-column label="角色编码" prop="roleCode" width="120"/>
-        <el-table-column label="角色名称" prop="roleName" width="150"/>
-        <el-table-column label="角色类型" prop="roleType" width="120">
+        <el-table-column label="角色编码" prop="roleCode" min-width="120"/>
+        <el-table-column label="角色名称" prop="roleName" min-width="150"/>
+        <el-table-column label="角色类型" prop="roleType" min-width="120">
           <template #default="{ row }">
             <el-tag :type="row.roleType === 1 ? 'danger' : 'success'">
               {{ row.roleType === 1 ? '系统角色' : '自定义角色' }}
@@ -37,19 +37,19 @@
           </template>
         </el-table-column>
         <el-table-column label="角色描述" min-width="180" prop="remark"/>
-        <el-table-column label="数据范围" prop="dataScope" width="150">
+        <el-table-column label="数据范围" prop="dataScope" min-width="150">
           <template #default="{ row }">
             <el-tag :type="row.dataScope === 1 ? 'warning' : 'info'">{{ dataScopeLabel(row.dataScope) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="状态" prop="status" width="100">
+        <el-table-column label="状态" prop="status" min-width="100">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'danger'">
               {{ row.status === 1 ? '启用' : '禁用' }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="创建时间" prop="createTime" width="180"/>
+        <el-table-column label="创建时间" prop="createTime" min-width="180"/>
         <el-table-column fixed="right" label="操作" width="260">
           <template #default="{ row }">
             <el-button :icon="Setting" link type="primary" @click="handleConfigMenu(row)">菜单权限</el-button>

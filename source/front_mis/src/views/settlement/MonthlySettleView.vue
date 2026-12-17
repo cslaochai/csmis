@@ -96,10 +96,10 @@
             <div class="font-medium text-[13px] text-gray-600 mb-2">审核扣款明细（{{ (result.deducts || []).length }}）</div>
             <el-table :data="result.deducts || []" size="small" border>
               <el-table-column prop="settlementNo" label="结算清单号" min-width="150" show-overflow-tooltip />
-              <el-table-column label="扣款类型" width="100">
+              <el-table-column label="扣款类型" min-width="100">
                 <template #default="{ row }">{{ row.deductType === 1 ? '拒付' : '审核扣款' }}</template>
               </el-table-column>
-              <el-table-column label="金额" width="110" align="right">
+              <el-table-column label="金额" min-width="110" align="right">
                 <template #default="{ row }">{{ fmt(row.deductAmount) }}</template>
               </el-table-column>
               <el-table-column prop="reason" label="原因" min-width="140" show-overflow-tooltip />
@@ -109,10 +109,10 @@
             <div class="font-medium text-[13px] text-gray-600 mb-2">基金拨付明细（{{ (result.allocations || []).length }}）</div>
             <el-table :data="result.allocations || []" size="small" border>
               <el-table-column prop="allocNo" label="拨付单号" min-width="150" />
-              <el-table-column label="类型" width="110">
+              <el-table-column label="类型" min-width="110">
                 <template #default="{ row }">{{ row.allocType === 1 ? '月度拨付' : '质保金返还' }}</template>
               </el-table-column>
-              <el-table-column label="金额" width="110" align="right">
+              <el-table-column label="金额" min-width="110" align="right">
                 <template #default="{ row }">{{ fmt(row.amount) }}</template>
               </el-table-column>
               <el-table-column prop="remark" label="备注" min-width="120" show-overflow-tooltip />
@@ -126,29 +126,29 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">月度结算单</div>
       <el-table :data="list" size="small" v-loading="loading" highlight-current-row @row-click="onRowClick">
-        <el-table-column prop="month" label="账期" width="110" />
-        <el-table-column prop="fixMedinsCode" label="定点机构" width="140" />
-        <el-table-column label="申报笔数" width="90" align="right">
+        <el-table-column prop="month" label="账期" min-width="110" />
+        <el-table-column prop="fixMedinsCode" label="定点机构" min-width="140" />
+        <el-table-column label="申报笔数" min-width="90" align="right">
           <template #default="{ row }">{{ row.declareCount ?? 0 }}</template>
         </el-table-column>
-        <el-table-column label="申报统筹" width="120" align="right">
+        <el-table-column label="申报统筹" min-width="120" align="right">
           <template #default="{ row }">{{ fmt(row.declareAmount) }}</template>
         </el-table-column>
-        <el-table-column label="审核扣款" width="110" align="right">
+        <el-table-column label="审核扣款" min-width="110" align="right">
           <template #default="{ row }">{{ fmt(row.deductAmount) }}</template>
         </el-table-column>
-        <el-table-column label="应拨付" width="120" align="right">
+        <el-table-column label="应拨付" min-width="120" align="right">
           <template #default="{ row }">{{ fmt(row.payableAmount) }}</template>
         </el-table-column>
-        <el-table-column label="已拨付" width="120" align="right">
+        <el-table-column label="已拨付" min-width="120" align="right">
           <template #default="{ row }">{{ fmt(row.allocatedAmount) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }">
             <el-tag size="small" :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="申报时间" width="160">
+        <el-table-column label="申报时间" min-width="160">
           <template #default="{ row }">{{ row.declareTime || '-' }}</template>
         </el-table-column>
         <el-table-column label="操作" width="80" fixed="right">

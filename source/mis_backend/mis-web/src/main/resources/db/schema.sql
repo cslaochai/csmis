@@ -6,13 +6,23 @@
 -- 参保人（医保侧参保库）
 CREATE TABLE IF NOT EXISTS mis_insured_person (
     id               BIGINT       NOT NULL COMMENT '主键',
+    person_no        VARCHAR(32)  DEFAULT NULL COMMENT '人员编号（医保业务编码）',
     id_card          VARCHAR(32)  DEFAULT NULL COMMENT '身份证号',
     insurance_no     VARCHAR(64)  DEFAULT NULL COMMENT '医保卡号/医保电子凭证号',
     name             VARCHAR(64)  DEFAULT NULL COMMENT '姓名',
-    gender           VARCHAR(8)   DEFAULT NULL COMMENT '性别',
+    gender           VARCHAR(8)   DEFAULT NULL COMMENT '性别（1-男 2-女 9-未知）',
+    birth_date       DATE         DEFAULT NULL COMMENT '出生日期',
     insurance_type   VARCHAR(16)  DEFAULT NULL COMMENT '险种（2-城镇职工医保 3-城乡居民医保）',
+    person_type      VARCHAR(8)   DEFAULT NULL COMMENT '人员类别（11-在职职工 12-退休人员 13-灵活就业 31-居民成年 32-居民学生 33-居民儿童）',
     person_status    INT          DEFAULT 1 COMMENT '参保状态（1-正常参保 0-停保）',
     status_remark    VARCHAR(255) DEFAULT NULL COMMENT '停保/恢复原因留痕',
+    insured_date     DATE         DEFAULT NULL COMMENT '首次参保日期',
+    unit_name        VARCHAR(128) DEFAULT NULL COMMENT '参保单位/学校/社区',
+    pay_base         DECIMAL(12,2) DEFAULT 0 COMMENT '缴费基数',
+    pay_months       INT          DEFAULT 0 COMMENT '累计缴费月数',
+    treat_status     INT          DEFAULT 1 COMMENT '待遇享受状态（1-正常享受 0-暂停享受）',
+    phone            VARCHAR(32)  DEFAULT NULL COMMENT '联系电话',
+    address          VARCHAR(255) DEFAULT NULL COMMENT '联系地址',
     account_balance  DECIMAL(12,2) DEFAULT 0 COMMENT '个人账户余额',
     region           VARCHAR(64)  DEFAULT '长沙市' COMMENT '参保地',
     create_by_id  BIGINT       DEFAULT NULL COMMENT '创建人ID',
@@ -22,7 +32,9 @@ CREATE TABLE IF NOT EXISTS mis_insured_person (
     update_by     VARCHAR(64)  DEFAULT NULL COMMENT '修改人姓名',
     update_time   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '修改时间',
     PRIMARY KEY (id),
-    UNIQUE KEY uk_person_idcard (id_card)
+    UNIQUE KEY uk_person_idcard (id_card),
+    KEY idx_person_no (person_no),
+    KEY idx_person_update (update_time)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='参保人（医保侧参保库）';
 
 -- 平台侧结算单（2304 接收后独立落库，即“对方账”）

@@ -66,30 +66,30 @@
     <!-- 列表 -->
     <div class="his-card p-3">
       <el-table :data="rows" v-loading="loading" size="small" border stripe>
-        <el-table-column label="类型" width="90" align="center">
+        <el-table-column label="类型" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="typeTag(row.catalogType)">{{ row.catalogTypeName }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="code" label="目录编码" width="110" />
+        <el-table-column prop="code" label="目录编码" min-width="110" />
         <el-table-column prop="name" label="名称" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="genericName" label="通用名" width="120" show-overflow-tooltip />
-        <el-table-column prop="spec" label="规格" width="100" />
-        <el-table-column prop="dosageForm" label="剂型" width="80" />
-        <el-table-column prop="ybCode" label="医保编码" width="120" />
-        <el-table-column label="支付类别" width="80" align="center">
+        <el-table-column prop="genericName" label="通用名" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="spec" label="规格" min-width="100" />
+        <el-table-column prop="dosageForm" label="剂型" min-width="80" />
+        <el-table-column prop="ybCode" label="医保编码" min-width="120" />
+        <el-table-column label="支付类别" min-width="80" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="payTag(row.payClass)">{{ row.payClass || '-' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="限价" width="100" align="right">
+        <el-table-column label="限价" min-width="100" align="right">
           <template #default="{ row }">{{ fmt(row.limitPrice) }}</template>
         </el-table-column>
-        <el-table-column label="支付比例" width="90" align="right">
+        <el-table-column label="支付比例" min-width="90" align="right">
           <template #default="{ row }">{{ row.insRatio != null ? (row.insRatio * 100).toFixed(0) + '%' : '-' }}</template>
         </el-table-column>
-        <el-table-column prop="unit" label="单位" width="70" />
-        <el-table-column label="状态" width="80" align="center">
+        <el-table-column prop="unit" label="单位" min-width="70" />
+        <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">
               {{ row.status === 1 ? '启用' : '停用' }}

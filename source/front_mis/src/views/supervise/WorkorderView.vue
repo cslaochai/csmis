@@ -36,24 +36,24 @@
         监管工单 <el-tag size="small" type="warning">待处理 {{ pending }}</el-tag>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="workorderNo" label="工单号" width="150" />
-        <el-table-column label="来源" width="100" align="center">
+        <el-table-column prop="workorderNo" label="工单号" min-width="150" />
+        <el-table-column label="来源" min-width="100" align="center">
           <template #default="{ row }"><el-tag size="small">{{ row.sourceName }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="ruleName" label="规则/模型" min-width="140" show-overflow-tooltip />
-        <el-table-column prop="patientName" label="患者" width="90" />
+        <el-table-column prop="patientName" label="患者" min-width="90" />
         <el-table-column prop="medinsName" label="机构/科室" min-width="140" show-overflow-tooltip />
         <el-table-column prop="bizNo" label="业务单号" min-width="150" show-overflow-tooltip />
-        <el-table-column label="涉及金额" align="right" width="110">
+        <el-table-column label="涉及金额" align="right" min-width="110">
           <template #default="{ row }">{{ fmt(row.amount) }}</template>
         </el-table-column>
-        <el-table-column label="风险" width="80" align="center">
+        <el-table-column label="风险" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="riskType(row.riskLevel)">{{ riskText(row.riskLevel) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" min-width="100">
           <template #default="{ row }"><el-tag size="small" :type="statusType(row.statusKey)">{{ row.statusText }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="命中时间" width="160" align="center">
+        <el-table-column label="命中时间" min-width="160" align="center">
           <template #default="{ row }">{{ row.hitTime || '-' }}</template>
         </el-table-column>
         <el-table-column label="操作" width="90" fixed="right">

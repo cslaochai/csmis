@@ -71,24 +71,24 @@
     <div class="his-card p-3">
       <el-table :data="rows" v-loading="loading" size="small" border stripe>
         <el-table-column prop="todoTitle" label="待办事项" min-width="280" show-overflow-tooltip />
-        <el-table-column label="类型" width="110" align="center">
+        <el-table-column label="类型" min-width="110" align="center">
           <template #default="{ row }">
             <el-tag size="small">{{ typeText(row.todoType) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="bizNo" label="关联单号" width="170" show-overflow-tooltip />
-        <el-table-column prop="assignee" label="处理人" width="90" />
-        <el-table-column label="优先级" width="80" align="center">
+        <el-table-column prop="bizNo" label="关联单号" min-width="170" show-overflow-tooltip />
+        <el-table-column prop="assignee" label="处理人" min-width="90" />
+        <el-table-column label="优先级" min-width="80" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="priTag(row.priority)">{{ priText(row.priority) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag size="small" :type="statusTag(row.status)">{{ statusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="生成时间" width="160" />
+        <el-table-column prop="createTime" label="生成时间" min-width="160" />
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <template v-if="row.status === 0 || row.status === 1">

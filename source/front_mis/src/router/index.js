@@ -68,6 +68,24 @@ const routes = [
         meta: { title: '转移接续/个人账户/慢特病' },
       },
       {
+        path: 'insured/register',
+        name: 'InsureRegister',
+        component: () => import('@/views/insured/InsureRegisterView.vue'),
+        meta: { title: '参保登记' },
+      },
+      {
+        path: 'insured/account',
+        name: 'AccountTxn',
+        component: () => import('@/views/insured/AccountTxnView.vue'),
+        meta: { title: '个人账户流水' },
+      },
+      {
+        path: 'insured/pay',
+        name: 'InsurePay',
+        component: () => import('@/views/insured/PayView.vue'),
+        meta: { title: '参保缴费' },
+      },
+      {
         path: 'audit/fee',
         name: 'FeeAudit',
         component: () => import('@/views/audit/FeeAuditView.vue'),

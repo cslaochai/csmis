@@ -43,6 +43,8 @@ public class MisAgreement implements Serializable {
     private String serviceScope;
     /** 年度考核得分 */
     private Integer annualScore;
+    /** 年度考核等级 A/B/C/D/N（否决项判 D 时与分数不一致） */
+    private String annualGrade;
     private String remark;
 
     @TableField(fill = FieldFill.INSERT)
@@ -62,3 +64,4 @@ public class MisAgreement implements Serializable {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
 }
+

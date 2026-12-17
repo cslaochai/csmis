@@ -29,13 +29,13 @@
         <el-button type="primary" @click="openEdit()">新增知识</el-button>
       </div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="kbCode" label="知识编码" width="150" />
+        <el-table-column prop="kbCode" label="知识编码" min-width="150" />
         <el-table-column prop="kbName" label="知识标题" min-width="200" show-overflow-tooltip />
-        <el-table-column label="知识类型" width="120">
+        <el-table-column label="知识类型" min-width="120">
           <template #default="{ row }">{{ kbTypeText(row.kbType) }}</template>
         </el-table-column>
         <el-table-column prop="source" label="来源" min-width="160" show-overflow-tooltip />
-        <el-table-column label="状态" width="90">
+        <el-table-column label="状态" min-width="90">
           <template #default="{ row }">
             <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
           </template>

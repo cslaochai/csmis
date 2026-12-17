@@ -65,17 +65,17 @@
       <div class="his-card p-4 lg:col-span-2">
         <div class="font-semibold text-[15px] mb-3 text-[#0B3B66]">最近结算单</div>
         <el-table :data="summary.recentBills" size="small" :max-height="300">
-          <el-table-column prop="billNo" label="结算单号" width="150" />
-          <el-table-column prop="patientName" label="患者" width="90" />
-          <el-table-column prop="insuranceType" label="参保类型" width="100" />
-          <el-table-column prop="settleType" label="类型" width="70" />
-          <el-table-column label="总费用" align="right" width="100">
+          <el-table-column prop="billNo" label="结算单号" min-width="150" />
+          <el-table-column prop="patientName" label="患者" min-width="90" />
+          <el-table-column prop="insuranceType" label="参保类型" min-width="100" />
+          <el-table-column prop="settleType" label="类型" min-width="70" />
+          <el-table-column label="总费用" align="right" min-width="100">
             <template #default="{ row }">{{ fmt(row.totalAmount) }}</template>
           </el-table-column>
-          <el-table-column label="统筹支付" align="right" width="100">
+          <el-table-column label="统筹支付" align="right" min-width="100">
             <template #default="{ row }"><span class="text-[#7C3AED]">{{ fmt(row.insurancePay) }}</span></template>
           </el-table-column>
-          <el-table-column prop="status" label="状态" width="80">
+          <el-table-column prop="status" label="状态" min-width="80">
             <template #default="{ row }"><el-tag size="small" :type="statusType(row.status)">{{ row.status }}</el-tag></template>
           </el-table-column>
         </el-table>

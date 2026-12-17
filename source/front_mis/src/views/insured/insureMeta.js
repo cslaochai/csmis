@@ -7,9 +7,21 @@ export const TXN_TYPES = {
 export const DISEASE_LEVELS = { 1: '门诊特殊病种', 2: '门诊慢特病' }
 export const CHRONIC_STATUS = { 1: '待审核', 2: '已认定', 3: '不通过', 4: '已复审' }
 
+/** 人员类别：对齐参保登记口径，职工按在职/退休/灵活就业，居民按成年/学生/儿童 */
+export const PERSON_TYPES = [
+  { label: '在职职工', value: '11' },
+  { label: '退休人员', value: '12' },
+  { label: '灵活就业', value: '13' },
+  { label: '居民成年', value: '31' },
+  { label: '居民学生', value: '32' },
+  { label: '居民儿童', value: '33' },
+]
+export const PERSON_TYPE_TEXT = Object.fromEntries(PERSON_TYPES.map((o) => [o.value, o.label]))
+
 export function transferTypeText(t) { return TRANSFER_TYPES[t] || t || '-' }
 export function transferStatusText(s) { return TRANSFER_STATUS[s] || s || '-' }
 export function txnTypeText(t) { return TXN_TYPES[t] || t || '-' }
+export function personTypeText(p) { return PERSON_TYPE_TEXT[p] || p || '—' }
 export function diseaseLevelText(l) { return DISEASE_LEVELS[l] || l || '-' }
 export function chronicStatusText(s) { return CHRONIC_STATUS[s] || s || '-' }
 

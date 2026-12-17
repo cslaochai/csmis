@@ -73,17 +73,17 @@
             <el-button v-perm="'system:dict:add'" :icon="Plus" size="small" @click="handleAddData">新增</el-button>
           </div>
           <el-table v-loading="dataLoading" :data="dictDataList" stripe>
-            <el-table-column label="字典标签" prop="dictLabel" width="150"/>
-            <el-table-column label="字典值" prop="dictValue" width="120"/>
-            <el-table-column label="排序" prop="dictSort" width="80"/>
-            <el-table-column label="来源" prop="dictSource" width="100">
+            <el-table-column label="字典标签" prop="dictLabel" min-width="150"/>
+            <el-table-column label="字典值" prop="dictValue" min-width="120"/>
+            <el-table-column label="排序" prop="dictSort" min-width="80"/>
+            <el-table-column label="来源" prop="dictSource" min-width="100">
               <template #default="{ row }">
                 <el-tag :type="row.dictSource === 1 ? 'info' : 'success'" size="small">
                   {{ row.dictSource === 1 ? '系统级' : '自定义' }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column label="状态" prop="status" width="100">
+            <el-table-column label="状态" prop="status" min-width="100">
               <template #default="{ row }">
                 <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
                   {{ row.status === 1 ? '启用' : '禁用' }}

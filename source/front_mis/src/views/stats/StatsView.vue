@@ -77,8 +77,8 @@
         <div class="mt-4">
           <div class="font-semibold text-[15px] mb-2 text-[#0B3B66]">月度拨付分析</div>
           <el-table :data="monthly" size="small" v-loading="loading" @row-click="drillMonth">
-            <el-table-column prop="month" label="账期" width="110" />
-            <el-table-column label="申报笔数" width="100" align="right">
+            <el-table-column prop="month" label="账期" min-width="110" />
+            <el-table-column label="申报笔数" min-width="100" align="right">
               <template #default="{ row }">{{ row.declareCount ?? 0 }}</template>
             </el-table-column>
             <el-table-column label="申报金额" align="right" min-width="130">
@@ -87,13 +87,13 @@
             <el-table-column label="扣减金额" align="right" min-width="130">
               <template #default="{ row }">{{ fmt(row.deductAmount) }}</template>
             </el-table-column>
-            <el-table-column label="扣减率" width="100" align="right">
+            <el-table-column label="扣减率" min-width="100" align="right">
               <template #default="{ row }">{{ row.deductRate ?? 0 }}%</template>
             </el-table-column>
             <el-table-column label="拨付金额" align="right" min-width="130">
               <template #default="{ row }">{{ fmt(row.allocatedAmount) }}</template>
             </el-table-column>
-            <el-table-column label="状态" width="90" align="center">
+            <el-table-column label="状态" min-width="90" align="center">
               <template #default="{ row }">
                 <el-tag size="small" :type="monthStatusType(row.status)">{{ monthStatusText(row.status) }}</el-tag>
               </template>
@@ -133,10 +133,10 @@
         <div class="font-semibold text-[15px] mb-2 text-[#0B3B66]">定点机构结算与违规扣减排名</div>
         <div ref="orgChart" class="h-[340px]"></div>
         <el-table :data="orgs" size="small" v-loading="loading" class="mt-3" @row-click="drillOrg">
-          <el-table-column prop="rank" label="排名" width="70" align="center" />
+          <el-table-column prop="rank" label="排名" min-width="70" align="center" />
           <el-table-column prop="medinsName" label="定点机构" min-width="200" show-overflow-tooltip />
-          <el-table-column prop="medinsCode" label="机构编码" width="140" />
-          <el-table-column label="结算笔数" width="100" align="right">
+          <el-table-column prop="medinsCode" label="机构编码" min-width="140" />
+          <el-table-column label="结算笔数" min-width="100" align="right">
             <template #default="{ row }">{{ row.settleCount ?? 0 }}</template>
           </el-table-column>
           <el-table-column label="医疗费用" align="right" min-width="130">
@@ -145,15 +145,15 @@
           <el-table-column label="统筹支付" align="right" min-width="130">
             <template #default="{ row }">{{ fmt(row.insurancePay) }}</template>
           </el-table-column>
-          <el-table-column label="次均费用" align="right" width="120">
+          <el-table-column label="次均费用" align="right" min-width="120">
             <template #default="{ row }">{{ fmt(row.avgAmount) }}</template>
           </el-table-column>
-          <el-table-column label="违规扣减" align="right" width="120">
+          <el-table-column label="违规扣减" align="right" min-width="120">
             <template #default="{ row }">
               <span :class="row.deductAmount > 0 ? 'text-[#DC2626]' : ''">{{ fmt(row.deductAmount) }}</span>
             </template>
           </el-table-column>
-          <el-table-column label="扣减笔数" width="90" align="right">
+          <el-table-column label="扣减笔数" min-width="90" align="right">
             <template #default="{ row }">{{ row.deductCount ?? 0 }}</template>
           </el-table-column>
         </el-table>
@@ -218,14 +218,14 @@
             <div class="font-semibold text-[15px] mb-2 text-[#0B3B66]">智能审核流转</div>
             <el-table :data="auditRows" size="small" @row-click="drillAuditRow">
               <el-table-column prop="name" label="环节" />
-              <el-table-column prop="value" label="数量" width="100" align="right" />
+              <el-table-column prop="value" label="数量" min-width="100" align="right" />
             </el-table>
           </div>
           <div>
             <div class="font-semibold text-[15px] mb-2 text-[#0B3B66]">反欺诈线索处置</div>
             <el-table :data="clueRows" size="small" @row-click="drillClueRow">
               <el-table-column prop="name" label="环节" />
-              <el-table-column prop="value" label="数量" width="100" align="right" />
+              <el-table-column prop="value" label="数量" min-width="100" align="right" />
             </el-table>
           </div>
         </div>

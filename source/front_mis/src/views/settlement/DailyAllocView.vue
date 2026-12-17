@@ -26,21 +26,21 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">日拨付批次</div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="bizDate" label="业务日期" width="130" />
-        <el-table-column prop="batchNo" label="批次号" width="160" />
-        <el-table-column prop="settleCount" label="结算笔数" width="100" align="center" />
-        <el-table-column label="基金支付总额" align="right" width="140">
+        <el-table-column prop="bizDate" label="业务日期" min-width="130" />
+        <el-table-column prop="batchNo" label="批次号" min-width="160" />
+        <el-table-column prop="settleCount" label="结算笔数" min-width="100" align="center" />
+        <el-table-column label="基金支付总额" align="right" min-width="140">
           <template #default="{ row }">{{ fmt(row.totalFund) }}</template>
         </el-table-column>
-        <el-table-column label="本次拨付" align="right" width="140">
+        <el-table-column label="本次拨付" align="right" min-width="140">
           <template #default="{ row }"><span class="text-[#C0392B] font-semibold">{{ fmt(row.payAmount) }}</span></template>
         </el-table-column>
-        <el-table-column label="回单状态" width="100">
+        <el-table-column label="回单状态" min-width="100">
           <template #default="{ row }">
             <el-tag size="small" :type="row.remitStatus === 1 ? 'success' : 'warning'">{{ row.remitStatus === 1 ? '已回单' : '待拨付' }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="receiptNo" label="电子回单号" width="180" />
+        <el-table-column prop="receiptNo" label="电子回单号" min-width="180" />
         <el-table-column label="操作" width="100" fixed="right">
           <template #default="{ row }">
             <el-button link type="success" :disabled="row.remitStatus === 1" @click="remit(row)">回单</el-button>

@@ -1,13 +1,14 @@
 package com.mis.catalog.controller;
 
-import com.mis.common.base.PageVO;
-import com.mis.common.base.Result;
 import com.mis.catalog.dto.AgreementQueryDTO;
 import com.mis.catalog.dto.AgreementStatusDTO;
 import com.mis.catalog.dto.AgreementUpsertDTO;
 import com.mis.catalog.service.AgreementService;
-import com.mis.common.vo.ActionVO;
+import com.mis.catalog.vo.AgreementAssessVO;
 import com.mis.catalog.vo.AgreementVO;
+import com.mis.common.base.PageVO;
+import com.mis.common.base.Result;
+import com.mis.common.vo.ActionVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -46,8 +47,16 @@ public class AgreementController {
         return Result.success(agreementService.changeStatus(dto));
     }
 
-    @PostMapping("/assess")
-    public Result<ActionVO> assess(@RequestParam Long id, @RequestParam Integer score) {
-        return Result.success(agreementService.assess(id, score));
+    /** 年度考核明细（分数由机构业务数据实时计算，不能手填） */
+    @GetMapping("/assessDetail")
+    public Result<AgreementAssessVO> assessDetail(@RequestParam String medinsCode,
+                                                  @RequestParam(required = false) String year) {
+        return Result.success(agreementService.assessDetail(medinsCode, year));
+    }
+
+    /** 出具年度考核结论（重算 → 存档 → 回写协议考核分） */
+    @PostMapping("/assessRun")
+    public Result<ActionVO> assessRun(@RequestParam Long id, @RequestParam(required = false) String year) {
+        return Result.success(agreementService.assessRun(id, year));
     }
 }

@@ -25,21 +25,21 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">举报投诉受理（受理→核查→办结→奖励发放）</div>
       <el-table :data="list" size="small" v-loading="loading">
-        <el-table-column prop="reportNo" label="举报编号" width="140" />
-        <el-table-column prop="reporterName" label="举报人" width="100" />
-        <el-table-column prop="reportedMedinsName" label="被举报机构" width="160" show-overflow-tooltip />
-        <el-table-column prop="reportedSubject" label="被举报对象" width="110" show-overflow-tooltip />
-        <el-table-column prop="problemType" label="问题类型" width="100">
+        <el-table-column prop="reportNo" label="举报编号" min-width="140" />
+        <el-table-column prop="reporterName" label="举报人" min-width="100" />
+        <el-table-column prop="reportedMedinsName" label="被举报机构" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="reportedSubject" label="被举报对象" min-width="110" show-overflow-tooltip />
+        <el-table-column prop="problemType" label="问题类型" min-width="100">
           <template #default="{ row }"><el-tag size="small" type="info">{{ row.problemType || '-' }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="content" label="举报内容" min-width="220" show-overflow-tooltip />
-        <el-table-column label="奖励金额" width="110" align="right">
+        <el-table-column label="奖励金额" min-width="110" align="right">
           <template #default="{ row }">{{ row.rewardAmount ? fmt(row.rewardAmount) : '-' }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
+        <el-table-column label="状态" min-width="100" align="center">
           <template #default="{ row }"><el-tag size="small" :type="reportStatusType(row.status)">{{ reportStatusText(row.status) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="createTime" label="举报时间" width="160" />
+        <el-table-column prop="createTime" label="举报时间" min-width="160" />
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <template v-if="row.status === 1">

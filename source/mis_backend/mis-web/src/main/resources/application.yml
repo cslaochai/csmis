@@ -81,6 +81,19 @@ jinb:
       outpatient: {deductible: 0,    ratio: 0.55}
       inpatient:  {deductible: 1000, ratio: 0.70}
 
+# ===== 仿真参数（局端侧）：按「申报缴费 → 基金到账 → 划入个账」造真实链路 =====
+mis:
+  sim:
+    pay-accrue:
+      # 开=按节拍随机给正常参保职工出当月缴费单、确认到账、再按基数划入个账；演示结束可关
+      enabled: ${MIS_SIM_PAY_ACCRUE:true}
+      interval-ms: 30000
+      initial-delay-ms: 20000
+      # 每次触发真正造单的概率，剩下的触发直接跳过，才像「偶尔来一笔」
+      hit-rate: 0.6
+      batch-min: 1
+      batch-max: 3
+
 # 业务日志级别两环境同值，声明一次；dev 要开 SQL 调试就在 application-dev.yml 里覆盖成 debug
 logging:
   level:

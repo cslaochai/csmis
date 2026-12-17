@@ -31,22 +31,22 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">事前提醒 / 事中拦截规则（三道防线·前两道）</div>
       <el-table :data="rules" size="small" v-loading="ruleLoading">
-        <el-table-column prop="ruleCode" label="规则编码" width="130" />
+        <el-table-column prop="ruleCode" label="规则编码" min-width="130" />
         <el-table-column prop="ruleName" label="规则名称" min-width="150" show-overflow-tooltip />
-        <el-table-column label="阶段" width="100">
+        <el-table-column label="阶段" min-width="100">
           <template #default="{ row }"><el-tag size="small" :type="row.triggerStage === 'in_settle' ? 'danger' : 'primary'">{{ stageText(row.triggerStage) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="判定类别" width="130" show-overflow-tooltip>
+        <el-table-column label="判定类别" min-width="130" show-overflow-tooltip>
           <template #default="{ row }">{{ row.category || '-' }}</template>
         </el-table-column>
-        <el-table-column label="风险" width="80" align="center">
+        <el-table-column label="风险" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="riskType(row.riskLevel)">{{ riskText(row.riskLevel) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="处置" width="90" align="center">
+        <el-table-column label="处置" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="blockType(row.blockFlag)">{{ row.blockFlag === 1 ? '阻断' : '提醒' }}</el-tag></template>
         </el-table-column>
         <el-table-column prop="promptText" label="提示语" min-width="200" show-overflow-tooltip />
-        <el-table-column label="状态" width="80" align="center">
+        <el-table-column label="状态" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="160" fixed="right">
@@ -93,21 +93,21 @@
     <div class="his-card p-3">
       <div class="font-semibold text-[15px] text-[#0B3B66] mb-2">命中结果（事前/事中留痕）</div>
       <el-table :data="results" size="small" v-loading="resultLoading">
-        <el-table-column prop="ruleName" label="规则" width="150" show-overflow-tooltip />
-        <el-table-column label="阶段" width="100">
+        <el-table-column prop="ruleName" label="规则" min-width="150" show-overflow-tooltip />
+        <el-table-column label="阶段" min-width="100">
           <template #default="{ row }"><el-tag size="small" :type="row.triggerStage === 'in_settle' ? 'danger' : 'primary'">{{ stageText(row.triggerStage) }}</el-tag></template>
         </el-table-column>
-        <el-table-column prop="medinsName" label="机构" width="150" show-overflow-tooltip />
-        <el-table-column prop="insuredName" label="参保人" width="100" />
-        <el-table-column prop="bizNo" label="业务单号" width="150" />
+        <el-table-column prop="medinsName" label="机构" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="insuredName" label="参保人" min-width="100" />
+        <el-table-column prop="bizNo" label="业务单号" min-width="150" />
         <el-table-column prop="promptText" label="提示语" min-width="200" show-overflow-tooltip />
-        <el-table-column label="风险" width="80" align="center">
+        <el-table-column label="风险" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="riskType(row.riskLevel)">{{ riskText(row.riskLevel) }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="处置" width="80" align="center">
+        <el-table-column label="处置" min-width="80" align="center">
           <template #default="{ row }"><el-tag size="small" :type="blockType(row.blockFlag)">{{ row.blockFlag === 1 ? '阻断' : '提醒' }}</el-tag></template>
         </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }"><el-tag size="small" :type="row.handleStatus === 1 ? 'success' : 'warning'">{{ row.handleStatus === 1 ? '已处理' : '待处理' }}</el-tag></template>
         </el-table-column>
         <el-table-column label="操作" width="100" fixed="right">

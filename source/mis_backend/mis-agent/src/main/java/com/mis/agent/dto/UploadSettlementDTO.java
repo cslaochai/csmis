@@ -26,6 +26,21 @@ public class UploadSettlementDTO {
     private Fund fund;
     private List<Item> items;
 
+    /**
+     * 诊断列表（主诊断 diagType=1 必须在第一位，其余为其他诊断）。
+     *
+     * <p>DRG 分组的第一事实是主诊断 + 其他诊断的 CC/MCC 级别，清单不带这组字段，
+     * 医保端就只能按项目结算，永远不会产生病组结果。
+     */
+    private List<Diag> diags;
+
+    /**
+     * 手术操作列表（operSeq=1 为主手术）。
+     *
+     * <p>手术类 MDC 的入组完全靠手术编码命中集合，缺这组字段等于把外科病例全判进内科组。
+     */
+    private List<Oper> opers;
+
     @Data
     @JsonIgnoreProperties(ignoreUnknown = true)
     public static class Patient {
@@ -88,5 +103,28 @@ public class UploadSettlementDTO {
         private Integer catalogType;
         private BigDecimal pool;
         private BigDecimal self;
+    }
+
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Diag {
+        /** 诊断类型（1-主诊断 2-其他诊断 3-院内感染 4-并发症） */
+        private String diagType;
+        private String diagCode;
+        private String diagName;
+        /** 入院病情（1-有 2-临床未确定 3-情况不明 4-无） */
+        private String admitCondition;
+    }
+
+    @Data
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    public static class Oper {
+        /** 手术序号（1-主手术） */
+        private Integer operSeq;
+        private String operCode;
+        private String operName;
+        /** 手术日期（yyyy-MM-dd） */
+        private String operDate;
+        private String operLevel;
     }
 }

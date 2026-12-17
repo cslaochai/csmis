@@ -26,9 +26,13 @@ public class AgreementVO implements Serializable {
     private LocalDate expireDate;
     private String serviceScope;
     private Integer annualScore;
+    /** 考核等级（A-优秀 B-良好 C-合格 D-不合格），由考核分推导 */
+    private String grade;
+    private String gradeText;
     private String remark;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updateTime;
 }
+
