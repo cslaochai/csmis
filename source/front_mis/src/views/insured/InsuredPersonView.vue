@@ -21,6 +21,8 @@
             <el-select v-model="q.insuranceType" placeholder="险种" clearable style="width:100%">
               <el-option label="城镇职工医保" value="2" />
               <el-option label="城乡居民医保" value="3" />
+              <el-option label="公费医疗" value="4" />
+              <el-option label="商业医疗保险" value="0" />
             </el-select>
           </div>
           <div class="q-item">
@@ -115,7 +117,7 @@
           <div class="flex items-center gap-2">
             <span class="text-[18px] font-semibold text-[#0B3B66]">{{ detail.name }}</span>
             <el-tag size="small" :type="detail.insuranceType === '2' ? 'primary' : 'success'">
-              {{ detail.insuranceType === '2' ? '城镇职工医保' : '城乡居民医保' }}
+              {{ insuranceTypeText(detail.insuranceType) }}
             </el-tag>
             <el-tag size="small" type="info" v-if="detail.personType">{{ personTypeText(detail.personType) }}</el-tag>
             <el-tag size="small" :type="detail.personStatus === 1 ? 'success' : 'danger'">
@@ -220,6 +222,8 @@
             <el-select v-model="form.insuranceType" style="width:100%">
               <el-option label="城镇职工医保" value="2" />
               <el-option label="城乡居民医保" value="3" />
+              <el-option label="公费医疗" value="4" />
+              <el-option label="商业医疗保险" value="0" />
             </el-select>
           </el-form-item>
           <el-form-item label="人员类别">
@@ -287,6 +291,10 @@ const total = ref(0)
 const loading = ref(false)
 const q = reactive({ keyword: '', insuranceType: '', personType: '', personStatus: '', page: 1, size: 10 })
 const stats = reactive({ total: 0, active: 0, suspended: 0, employee: 0, resident: 0, balanceSum: 0, monthIn: 0 })
+
+function insuranceTypeText(t) {
+  return ({ '2': '城镇职工医保', '3': '城乡居民医保', '4': '公费医疗', '0': '商业医疗保险' })[String(t)] || '其他险种'
+}
 
 function fmt(n) {
   return Number(n ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })

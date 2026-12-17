@@ -74,7 +74,7 @@ public class SettleEngine {
         return d;
     }
 
-    /** 码值与文字双兼容：2/城镇职工医保→职工医保，3/城乡居民医保→居民医保，其余原样（异地就医等） */
+    /** 码值与文字双兼容：2→职工医保，3→居民医保，4→公费医疗，0→商业医疗保险，其余原样（异地就医等） */
     private String normalizeInsuranceType(String t) {
         if (t == null) {
             return null;
@@ -86,6 +86,12 @@ public class SettleEngine {
             case "3":
             case "城乡居民医保":
                 return "居民医保";
+            case "4":
+            case "公费医疗":
+                return "公费医疗";
+            case "0":
+            case "商业医疗保险":
+                return "商业医疗保险";
             default:
                 return t;
         }
@@ -98,6 +104,10 @@ public class SettleEngine {
         if ("居民医保".equals(insuranceType)) {
             return new BigDecimal("500");
         }
+        // 公费医疗不设起付线；商业医疗保险不走医保统筹，自己不承担起付线
+        if ("公费医疗".equals(insuranceType) || "商业医疗保险".equals(insuranceType)) {
+            return BigDecimal.ZERO;
+        }
         return new BigDecimal("800");
     }
 
@@ -107,6 +117,13 @@ public class SettleEngine {
         }
         if ("居民医保".equals(insuranceType)) {
             return new BigDecimal("0.70");
+        }
+        // 公费医疗按 HIS 政策档案口径 90% 报销；商业医疗保险不走医保统筹，统筹支付恒为 0（全额自付/事后商保理赔）
+        if ("公费医疗".equals(insuranceType)) {
+            return new BigDecimal("0.90");
+        }
+        if ("商业医疗保险".equals(insuranceType)) {
+            return BigDecimal.ZERO;
         }
         return new BigDecimal("0.60");
     }

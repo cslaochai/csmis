@@ -360,7 +360,7 @@ public class PersonGatewayService {
         return d.substring(0, 4) + "-" + d.substring(4, 6) + "-" + d.substring(6, 8);
     }
 
-    /** 险种按 HIS 主系统口径：2-城镇职工医保 3-城乡居民医保 */
+    /** 险种按 HIS 主系统口径：2-城镇职工医保 3-城乡居民医保 4-公费医疗 0-商业医疗保险 */
     private String insuranceTypeName(String type) {
         if (!StringUtils.hasText(type)) {
             return "未知";
@@ -368,6 +368,8 @@ public class PersonGatewayService {
         return switch (type) {
             case "2", "310" -> "城镇职工医保";
             case "3", "390" -> "城乡居民医保";
+            case "4" -> "公费医疗";
+            case "0" -> "商业医疗保险";
             default -> "其他险种(" + type + ")";
         };
     }
